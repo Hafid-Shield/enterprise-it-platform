@@ -1,7 +1,7 @@
 services:
   config-server:
     build:
-      context: ./services/config-server
+      context: ./infrastructure/config-server
     ports:
       - "127.0.0.1:8888:8888"
     healthcheck:
@@ -11,7 +11,7 @@ services:
       retries: 20
   discovery-service:
     build:
-      context: ./services/discovery-service
+      context: ./infrastructure/discovery-service
     environment:
       CONFIG_SERVER_URL: http://config-server:8888
     depends_on:
