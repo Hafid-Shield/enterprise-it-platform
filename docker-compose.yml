@@ -19,3 +19,16 @@ services:
         condition: service_healthy
     ports:
       - "127.0.0.1:8761:8761"
+  api-gateway:
+    build:
+      context: ./infrastructure/api-gateway
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://discovery-service:8761/eureka/
+    depends_on:
+      config-server:
+        condition: service_healthy
+      discovery-service:
+        condition: service_started
+    ports:
+      - "127.0.0.1:8080:8080"
