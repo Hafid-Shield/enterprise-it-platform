@@ -1,3 +1,2 @@
-spring:
-  application:
-    name: enterprise-it
+# Shared defaults for services go here.
+{}
