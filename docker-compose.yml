@@ -62,5 +62,37 @@ services:
       company-db:
         condition: service_healthy
 
+  equipment-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: equipment
+      POSTGRES_USER: equipment_app
+      POSTGRES_PASSWORD: ${EQUIPMENT_DB_PASSWORD:-local-equipment-dev}
+    volumes:
+      - equipment-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "equipment_app", "-d", "equipment"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  equipment-service:
+    build:
+      context: ./services/equipment-service
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      COMPANY_SERVICE_URL: http://company-employee-service:8081
+      EQUIPMENT_DB_URL: jdbc:postgresql://equipment-db:5432/equipment
+      EQUIPMENT_DB_USER: equipment_app
+      EQUIPMENT_DB_PASSWORD: ${EQUIPMENT_DB_PASSWORD:-local-equipment-dev}
+    depends_on:
+      config-server:
+        condition: service_healthy
+      discovery-service:
+        condition: service_started
+      equipment-db:
+        condition: service_healthy
+
 volumes:
+  equipment-data:
   company-data:
