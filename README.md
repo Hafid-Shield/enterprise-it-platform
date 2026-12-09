@@ -24,3 +24,11 @@ Use demo data only.
 - GET /api/employees?companyId={companyId}
 
 Send these requests through the API Gateway on port 8080.
+
+## Run the MVP demo
+
+1. Run `docker compose up --build -d` from this repository.
+2. Open http://localhost:8080/ after the services register with Eureka.
+3. Create a company and department, add an employee, and add a laptop. Select the employee and the laptop in their lists, then click **Assign**. Click **Return equipment** to make it available again.
+
+From PowerShell, run `./scripts/smoke-mvp.ps1` to check this workflow against the running stack. The script creates fresh demo records each time.
