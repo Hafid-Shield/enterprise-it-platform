@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enterprise IT · Equipment workspace</title>
+<style>
+body { font: 16px system-ui, sans-serif; max-width: 68rem; margin: 2rem auto; padding: 0 1rem; color: #182b33; background: #eef4f2; }
+main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1rem; }
+section { background: white; padding: 1rem; border: 1px solid #bacdc6; border-radius: .6rem; }
+h2 { margin-top: 0; }
+form, label { display: grid; gap: .4rem; }
+form { margin-bottom: 1rem; }
+button, input { font: inherit; padding: .45rem; }
+button { cursor: pointer; }
+table { width: 100%; text-align: left; border-collapse: collapse; }
+td, th { padding: .4rem; border-bottom: 1px solid #bacdc6; }
+#notice { min-height: 1.5em; }
+</style>
+<header>
+<h1>Enterprise IT Equipment Workspace</h1>
+<p>Local demo. Use sample company and employee details.</p>
+<p id="notice" role="status" aria-live="polite"></p>
+</header>
+<main>
+<section>
+<h2>Company setup</h2>
+<form id="company"><label>Company name <input name="name" required maxlength="150"></label><button>Create company</button></form>
+<form id="context"><label>Active company ID <input name="companyId" required></label><button>Open company</button></form>
+<form id="department"><label>Department name <input name="name" required maxlength="150"></label><button>Create department</button></form>
+</section>
+<section>
+<h2>Employees</h2>
+<form id="employee">
+<label>Department ID <input name="departmentId" required></label>
+<label>Full name <input name="fullName" required maxlength="150"></label>
+<label>Job title <input name="jobTitle" required maxlength="150"></label>
+<button>Add employee</button>
+</form>
+<ul id="employees"></ul>
+</section>
+<section>
+<h2>Equipment</h2>
+<form id="asset">
+<label>Asset tag <input name="assetTag" required maxlength="80"></label>
+<label>Equipment name <input name="name" required maxlength="150"></label>
+<button>Add equipment</button>
+</form>
+<form id="assignment">
+<label>Asset ID <input name="assetId" required></label>
+<label>Employee ID <input name="employeeId"></label>
+<button name="operation" value="assign">Assign</button>
+<button name="operation" value="return">Return equipment</button>
+</form>
+<ul id="equipment"></ul>
+</section>
+</main>
+<script src="/workspace.js" defer></script>
+</html>
