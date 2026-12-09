@@ -1,13 +1,7 @@
 services:
-  config-service:
+  config-server:
     build:
-      context: .
-      args:
-        SERVICE: config-service
-    environment:
-      CONFIG_REPO_LOCATION: file:/config-repo
-    volumes:
-      - ./config-repo:/config-repo:ro
+      context: ./infrastructure/config-server
     ports:
       - "127.0.0.1:8888:8888"
     healthcheck:
@@ -17,13 +11,11 @@ services:
       retries: 20
   discovery-service:
     build:
-      context: .
-      args:
-        SERVICE: discovery-service
+      context: ./infrastructure/discovery-service
     environment:
-      CONFIG_SERVER_URL: http://config-service:8888
+      CONFIG_SERVER_URL: http://config-server:8888
     depends_on:
-      config-service:
+      config-server:
         condition: service_healthy
     ports:
       - "127.0.0.1:8761:8761"
