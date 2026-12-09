@@ -1,0 +1,17 @@
+server:
+  port: 8080
+eureka:
+  client:
+    register-with-eureka: false
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: company-employee
+              uri: lb://company-employee-service
+              predicates:
+                - Path=/api/employees,/api/employees/**
