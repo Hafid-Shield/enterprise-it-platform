@@ -41,7 +41,11 @@ $assignment = "/api/equipment/$($asset.id)/assignment?companyId=$($company.id)"
 Call-Api Put $assignment @{ employeeId = $employee.id } | Out-Null
 $items = @(Call-Api Get "/api/equipment?companyId=$($company.id)")
 if ($items.Count -ne 1 -or $items[0].employeeId -ne $employee.id) { throw 'Assignment was not saved' }
-if (@(Call-Api Get "/api/equipment?companyId=$($other.id)").Count -ne 0) { throw 'Equipment was returned for the wrong company' }
+$otherResponse = Invoke-WebRequest -Uri "$BaseUrl/api/equipment?companyId=$($other.id)"
+$otherItems = ConvertFrom-Json -InputObject $otherResponse.Content -NoEnumerate
+if ($otherItems -isnot [array] -or $otherItems.Count -ne 0) {
+    throw 'Expected an empty equipment list for the other company'
+}
 Call-Api Delete $assignment | Out-Null
 $items = @(Call-Api Get "/api/equipment?companyId=$($company.id)")
 if ($items.Count -ne 1 -or $null -ne $items[0].employeeId) { throw 'Return was not saved' }
