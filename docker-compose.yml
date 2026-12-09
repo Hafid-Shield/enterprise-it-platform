@@ -32,3 +32,35 @@ services:
         condition: service_started
     ports:
       - "127.0.0.1:8080:8080"
+  company-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: company_employee
+      POSTGRES_USER: company_app
+      POSTGRES_PASSWORD: ${COMPANY_DB_PASSWORD:-local-company-dev}
+    volumes:
+      - company-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "company_app", "-d", "company_employee"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  company-employee-service:
+    build:
+      context: ./services/company-employee-service
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      COMPANY_DB_URL: jdbc:postgresql://company-db:5432/company_employee
+      COMPANY_DB_USER: company_app
+      COMPANY_DB_PASSWORD: ${COMPANY_DB_PASSWORD:-local-company-dev}
+    depends_on:
+      config-server:
+        condition: service_healthy
+      discovery-service:
+        condition: service_started
+      company-db:
+        condition: service_healthy
+
+volumes:
+  company-data:

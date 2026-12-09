@@ -14,4 +14,4 @@ spring:
             - id: company-employee
               uri: lb://company-employee-service
               predicates:
-                - Path=/api/employees,/api/employees/**
+                - Path=/api/employees,/api/employees/**,/api/companies,/api/companies/**

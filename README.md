@@ -12,3 +12,15 @@ Run `docker compose up --build` from the repository root.
 - Service settings: `infrastructure/config-server/src/main/resources/configurations/`
 
 Run `docker compose down` to stop the services.
+
+## Company & Employee API
+
+This API is for local development. Keycloak and company membership checks are pending.
+Use demo data only.
+
+- POST /api/companies with {"name":"Demo Company"}
+- POST /api/companies/{companyId}/departments with {"name":"IT"}
+- POST /api/employees with companyId, departmentId, fullName, and jobTitle
+- GET /api/employees?companyId={companyId}
+
+Send these requests through the API Gateway on port 8080.
