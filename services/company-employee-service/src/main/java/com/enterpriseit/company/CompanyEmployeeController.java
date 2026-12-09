@@ -67,6 +67,23 @@ class CompanyEmployeeController {
                         row.getString("job_title"))).list();
     }
 
+    @GetMapping("/companies/{companyId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void verifyCompany(@PathVariable UUID companyId) {
+        if (db.sql("SELECT id FROM companies WHERE id = ?").param(companyId).query(UUID.class).optional().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Company not found");
+        }
+    }
+
+    @GetMapping("/companies/{companyId}/employees/{employeeId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void verifyEmployee(@PathVariable UUID companyId, @PathVariable UUID employeeId) {
+        if (db.sql("SELECT id FROM employees WHERE company_id = ? AND id = ?")
+                .params(companyId, employeeId).query(UUID.class).optional().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Employee not found in this company");
+        }
+    }
+
     private static void requireRow(int inserted, String message) {
         if (inserted == 0) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, message);
