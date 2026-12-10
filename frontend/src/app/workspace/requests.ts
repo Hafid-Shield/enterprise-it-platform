@@ -1,0 +1,102 @@
+import { admins, bodyScope, column, date, equipment, integer, listTable, purchasing, options, companyList,
+  Screen, show, staff, update, uuid, value } from './model';
+
+const decisions = (route: string, roles: typeof admins) => (['APPROVED', 'REJECTED'] as const).map(outcome => ({
+  label: outcome === 'APPROVED' ? 'Approve' : 'Reject',
+  roles,
+  when: (row: Record<string, unknown>, session: { employeeId: string }) =>
+    row['status'] === 'PENDING' && row['employeeId'] !== session.employeeId,
+  run: update('PUT', row => route + '/' + uuid(row) + '/decision', 'Decision recorded.',
+    api => ({ reviewerId: api.signedIn().employeeId, outcome })),
+}));
+
+export const requestScreens: readonly Screen[] = [
+  {
+    id: 'software', title: 'Software access', description: 'Request software and review access requests.',
+    roles: staff, panels: [
+      { id: 'new-software', kind: 'form', title: 'Request software', submitLabel: 'Submit request',
+        fields: [{ name: 'softwareName', label: 'Software name', maxLength: 150 },
+          { name: 'reason', label: 'Reason', type: 'textarea', maxLength: 500 }],
+        submit: async (api, input) => {
+          await api.send('POST', '/api/software-requests', bodyScope(api, {
+            employeeId: api.signedIn().employeeId, softwareName: value(input, 'softwareName'), reason: value(input, 'reason'),
+          }));
+          return 'Software request submitted.';
+        } },
+      listTable('software-queue', 'Software requests', '/api/software-requests',
+        [column('softwareName', 'Software'), column('reason', 'Reason'), column('status', 'Status'),
+          date('requestedAt', 'Requested')], admins, decisions('/api/software-requests', admins)),
+    ],
+  },
+  {
+    id: 'support', title: 'IT support', description: 'Report problems and track assigned repairs.',
+    roles: staff, panels: [
+      { id: 'report', kind: 'form', title: 'Report a problem', submitLabel: 'Submit ticket',
+        fields: [{ name: 'title', label: 'Problem title', maxLength: 150 },
+          { name: 'description', label: 'Description', type: 'textarea', maxLength: 2000 }],
+        submit: async (api, input) => {
+          await api.send('POST', '/api/support-tickets', bodyScope(api, {
+            reporterId: api.signedIn().employeeId, title: value(input, 'title'), description: value(input, 'description'),
+          }));
+          return 'Support ticket submitted.';
+        } },
+      listTable('tickets', 'Support tickets', '/api/support-tickets',
+        [column('title', 'Problem'), column('description', 'Description'), column('status', 'Status'),
+          column('repairNote', 'Repair note')], equipment, [
+          { label: 'Assign technician', roles: admins, when: row => row['status'] === 'OPEN', form: row => ({
+            submitLabel: 'Assign technician',
+            fields: [{ name: 'technicianId', label: 'Technician', choices: options('/api/employees', employee => show(employee['fullName'])) }],
+            submit: async (api, input) => {
+              await api.send('PUT', '/api/support-tickets/' + uuid(row) + '/assignment',
+                { technicianId: value(input, 'technicianId') }, api.scope());
+              return 'Technician assigned.';
+            },
+          }) },
+          { label: 'Record repair', roles: equipment,
+            when: (row, session) => row['status'] === 'ASSIGNED' && row['technicianId'] === session.employeeId,
+            form: row => ({
+              submitLabel: 'Resolve ticket', fields: [{ name: 'note', label: 'Repair performed', type: 'textarea', maxLength: 2000 }],
+              submit: async (api, input) => {
+                await api.send('PUT', '/api/support-tickets/' + uuid(row) + '/repair',
+                  { technicianId: api.signedIn().employeeId, note: value(input, 'note') }, api.scope());
+                return 'Repair recorded.';
+              },
+            }) },
+        ]),
+    ],
+  },
+  {
+    id: 'purchasing', title: 'Purchasing', description: 'Request equipment, review requests, and create purchase orders.',
+    roles: staff, panels: [
+      { id: 'new-purchase', kind: 'form', title: 'Request a purchase', submitLabel: 'Submit request',
+        fields: [{ name: 'itemName', label: 'Item name', maxLength: 150 },
+          { name: 'quantity', label: 'Quantity', type: 'number', min: '1', step: '1' },
+          { name: 'reason', label: 'Reason', type: 'textarea', maxLength: 500 }],
+        submit: async (api, input) => {
+          await api.send('POST', '/api/purchase-requests', bodyScope(api, {
+            employeeId: api.signedIn().employeeId, itemName: value(input, 'itemName'),
+            quantity: integer(input, 'quantity'), reason: value(input, 'reason'),
+          }));
+          return 'Purchase request submitted.';
+        } },
+      listTable('purchases', 'Purchase requests', '/api/purchase-requests',
+        [column('itemName', 'Item'), column('quantity', 'Quantity'), column('reason', 'Reason'),
+          column('status', 'Status'), date('requestedAt', 'Requested')], purchasing,
+        [...decisions('/api/purchase-requests', purchasing),
+          { label: 'Create order', roles: purchasing, when: row => row['status'] === 'APPROVED', form: row => ({
+            submitLabel: 'Create order', fields: [{ name: 'supplierName', label: 'Supplier',
+              choices: async api => (await companyList('/api/suppliers')(api))
+                .map(supplier => ({ value: show(supplier['name']), label: show(supplier['name']) })) }],
+            submit: async (api, input) => {
+              await api.send('POST', '/api/purchase-orders', bodyScope(api, {
+                requestId: uuid(row), supplierName: value(input, 'supplierName'),
+              }));
+              return 'Purchase order created.';
+            },
+          }) }]),
+      listTable('orders', 'Purchase orders', '/api/purchase-orders',
+        [column('itemName', 'Item'), column('quantity', 'Quantity'), column('supplierName', 'Supplier'),
+          date('createdAt', 'Ordered')], ['company-admin', 'purchasing', 'finance']),
+    ],
+  },
+];

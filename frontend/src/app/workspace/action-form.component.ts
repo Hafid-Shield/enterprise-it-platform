@@ -41,7 +41,7 @@ export class ActionFormComponent {
   readonly form = input.required<Form>();
   readonly version = input(0);
   readonly completed = output<string>();
-  protected readonly choices = signal<Record<string, readonly Choice[]>>({});
+  protected readonly choices = signal<Partial<Record<string, readonly Choice[]>>>({});
   protected readonly optionsLoading = signal(false);
   protected readonly optionsError = signal('');
   protected readonly busy = signal(false);
