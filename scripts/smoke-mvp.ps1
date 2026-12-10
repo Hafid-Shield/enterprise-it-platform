@@ -49,4 +49,10 @@ if ($otherItems -isnot [array] -or $otherItems.Count -ne 0) {
 Call-Api Delete $assignment | Out-Null
 $items = @(Call-Api Get "/api/equipment?companyId=$($company.id)")
 if ($items.Count -ne 1 -or $null -ne $items[0].employeeId) { throw 'Return was not saved' }
+$history = Invoke-WebRequest -Uri "$BaseUrl/api/equipment/$($asset.id)/history?companyId=$($company.id)"
+$events = ConvertFrom-Json -InputObject $history.Content -NoEnumerate
+if ($events.Count -ne 2 -or $events[0].action -ne 'RETURNED' -or $events[1].action -ne 'ASSIGNED' -or
+    $events[0].employeeId -ne $employee.id -or $events[1].employeeId -ne $employee.id) {
+    throw 'The equipment history did not record both actions for the employee'
+}
 Write-Output 'Company setup, equipment assignment, company filtering, and return passed.'
