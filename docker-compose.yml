@@ -53,6 +53,8 @@ services:
     environment:
       CONFIG_SERVER_URL: http://config-server:8888
       EUREKA_URL: http://discovery-service:8761/eureka/
+      EUREKA_INSTANCE_HOSTNAME: company-employee-service
+      EUREKA_INSTANCE_INSTANCEID: company-employee-service
       COMPANY_DB_URL: jdbc:postgresql://company-db:5432/company_employee
       COMPANY_DB_USER: company_app
       SPRING_SQL_INIT_DATA_LOCATIONS: classpath:demo-data.sql
@@ -84,6 +86,8 @@ services:
     environment:
       CONFIG_SERVER_URL: http://config-server:8888
       EUREKA_URL: http://discovery-service:8761/eureka/
+      EUREKA_INSTANCE_HOSTNAME: equipment-service
+      EUREKA_INSTANCE_INSTANCEID: equipment-service
       COMPANY_SERVICE_URL: http://company-employee-service:8081
       EQUIPMENT_DB_URL: jdbc:postgresql://equipment-db:5432/equipment
       EQUIPMENT_DB_USER: equipment_app
@@ -115,6 +119,8 @@ services:
     environment:
       CONFIG_SERVER_URL: http://config-server:8888
       EUREKA_URL: http://discovery-service:8761/eureka/
+      EUREKA_INSTANCE_HOSTNAME: software-access-service
+      EUREKA_INSTANCE_INSTANCEID: software-access-service
       COMPANY_SERVICE_URL: http://company-employee-service:8081
       SOFTWARE_DB_URL: jdbc:postgresql://software-db:5432/software
       SOFTWARE_DB_USER: software_app
@@ -146,6 +152,8 @@ services:
     environment:
       CONFIG_SERVER_URL: http://config-server:8888
       EUREKA_URL: http://discovery-service:8761/eureka/
+      EUREKA_INSTANCE_HOSTNAME: it-support-service
+      EUREKA_INSTANCE_INSTANCEID: it-support-service
       COMPANY_SERVICE_URL: http://company-employee-service:8081
       SUPPORT_DB_URL: jdbc:postgresql://support-db:5432/support
       SUPPORT_DB_USER: support_app
@@ -177,6 +185,8 @@ services:
     environment:
       CONFIG_SERVER_URL: http://config-server:8888
       EUREKA_URL: http://discovery-service:8761/eureka/
+      EUREKA_INSTANCE_HOSTNAME: purchasing-service
+      EUREKA_INSTANCE_INSTANCEID: purchasing-service
       COMPANY_SERVICE_URL: http://company-employee-service:8081
       NOTIFICATION_SERVICE_URL: http://notification-service:8089
       PURCHASING_DB_URL: jdbc:postgresql://purchasing-db:5432/purchasing
@@ -209,6 +219,8 @@ services:
     environment:
       CONFIG_SERVER_URL: http://config-server:8888
       EUREKA_URL: http://discovery-service:8761/eureka/
+      EUREKA_INSTANCE_HOSTNAME: supplier-service
+      EUREKA_INSTANCE_INSTANCEID: supplier-service
       COMPANY_SERVICE_URL: http://company-employee-service:8081
       PURCHASING_SERVICE_URL: http://purchasing-service:8085
       SUPPLIER_DB_URL: jdbc:postgresql://supplier-db:5432/supplier
@@ -241,6 +253,8 @@ services:
     environment:
       CONFIG_SERVER_URL: http://config-server:8888
       EUREKA_URL: http://discovery-service:8761/eureka/
+      EUREKA_INSTANCE_HOSTNAME: finance-service
+      EUREKA_INSTANCE_INSTANCEID: finance-service
       COMPANY_SERVICE_URL: http://company-employee-service:8081
       PURCHASING_SERVICE_URL: http://purchasing-service:8085
       FINANCE_DB_URL: jdbc:postgresql://finance-db:5432/finance
@@ -273,6 +287,8 @@ services:
     environment:
       CONFIG_SERVER_URL: http://config-server:8888
       EUREKA_URL: http://discovery-service:8761/eureka/
+      EUREKA_INSTANCE_HOSTNAME: document-service
+      EUREKA_INSTANCE_INSTANCEID: document-service
       COMPANY_SERVICE_URL: http://company-employee-service:8081
       DOCUMENT_DB_URL: jdbc:postgresql://document-db:5432/document
       DOCUMENT_DB_USER: document_app
@@ -304,6 +320,8 @@ services:
     environment:
       CONFIG_SERVER_URL: http://config-server:8888
       EUREKA_URL: http://discovery-service:8761/eureka/
+      EUREKA_INSTANCE_HOSTNAME: notification-service
+      EUREKA_INSTANCE_INSTANCEID: notification-service
       COMPANY_SERVICE_URL: http://company-employee-service:8081
       NOTIFICATION_DB_URL: jdbc:postgresql://notification-db:5432/notification
       NOTIFICATION_DB_USER: notification_app
@@ -335,6 +353,8 @@ services:
     environment:
       CONFIG_SERVER_URL: http://config-server:8888
       EUREKA_URL: http://discovery-service:8761/eureka/
+      EUREKA_INSTANCE_HOSTNAME: audit-service
+      EUREKA_INSTANCE_INSTANCEID: audit-service
       COMPANY_SERVICE_URL: http://company-employee-service:8081
       AUDIT_DB_URL: jdbc:postgresql://audit-db:5432/audit
       AUDIT_DB_USER: audit_app
