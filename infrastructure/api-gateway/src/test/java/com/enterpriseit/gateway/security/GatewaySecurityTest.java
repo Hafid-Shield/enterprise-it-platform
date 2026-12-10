@@ -1,6 +1,11 @@
 package com.enterpriseit.gateway.security;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationContext;
+import java.util.List;
+
+import static org.springframework.security.test.web.reactive.server.SecurityMockServerConfigurers.mockOidcLogin;
+import static org.springframework.security.test.web.reactive.server.SecurityMockServerConfigurers.springSecurity;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.reactive.AutoConfigureWebTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -17,6 +22,22 @@ import static org.assertj.core.api.Assertions.assertThat;
 class GatewaySecurityTest {
     @Autowired
     WebTestClient client;
+
+    @Autowired
+    ApplicationContext context;
+
+    @Test
+    void signedInSessionExposesCompanyRoleAndCsrfToken() {
+        WebTestClient.bindToApplicationContext(context).apply(springSecurity()).configureClient().build()
+                .mutateWith(mockOidcLogin().idToken(builder -> builder
+                        .claim("company_id", "10000000-0000-4000-8000-000000000001")
+                        .claim("employee_id", "30000000-0000-4000-8000-000000000005")
+                        .claim("app_roles", List.of("finance"))))
+                .get().uri("/session").exchange().expectStatus().isOk()
+                .expectBody().jsonPath("$.companyId").isEqualTo("10000000-0000-4000-8000-000000000001")
+                .jsonPath("$.roles[0]").isEqualTo("finance")
+                .jsonPath("$.csrfToken").isNotEmpty();
+    }
 
     @Test
     void businessApiAndSessionRequireSignIn() {

@@ -57,4 +57,4 @@ spring:
 enterprise:
   identity:
     issuer: ${KEYCLOAK_ISSUER:http://localhost:8180/realms/enterprise-it}
-    backchannel: ${KEYCLOAK_BACKCHANNEL:http://localhost:8180/realms/enterprise-it}
+    backchannel: ${KEYCLOAK_BACKCHANNEL:http://127.0.0.1:8180/realms/enterprise-it}
