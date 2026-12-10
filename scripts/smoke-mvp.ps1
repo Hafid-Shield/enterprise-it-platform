@@ -160,3 +160,14 @@ $repeat = Invoke-WebRequest -Uri "$BaseUrl$purchaseDecision" -Method Put -Conten
 )
 if ($repeat.StatusCode -ne 409) { throw 'A decided purchase request must not be changed' }
 Write-Output 'Purchase request quantity, approval, and duplicate decision protection passed.'
+
+$orderInput = @{ companyId = $company.id; requestId = $purchase.id; supplierName = 'Demo Supplier' }
+$order = Call-Api Post '/api/purchase-orders' $orderInput
+if ($order.requestId -ne $purchase.id -or $order.quantity -ne 2 -or $order.itemName -ne 'USB-C power adapter') {
+    throw 'The purchase order did not copy the approved item and quantity'
+}
+$duplicateOrder = Invoke-WebRequest -Uri "$BaseUrl/api/purchase-orders" -Method Post -ContentType 'application/json' -SkipHttpErrorCheck -Body (
+    $orderInput | ConvertTo-Json
+)
+if ($duplicateOrder.StatusCode -ne 409) { throw 'A request must not generate two orders' }
+Write-Output 'Purchase order creation and duplicate prevention passed.'

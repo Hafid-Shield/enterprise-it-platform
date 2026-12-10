@@ -60,4 +60,7 @@ A ticket goes from OPEN to ASSIGNED to RESOLVED. The repair must identify the as
 - GET /api/purchase-requests?companyId={companyId} to list requests.
 - PUT /api/purchase-requests/{id}/decision?companyId={companyId} with reviewerId and outcome (APPROVED or REJECTED).
 
-New requests are pending. A different employee from the same company can review a request once. This is a demo workflow. Reviewer permissions and supplier orders are still pending.
+New requests are pending. A different employee from the same company can review a request once. This is a demo workflow. Reviewer permissions and supplier delivery integration are still pending.
+
+- POST /api/purchase-orders with companyId, requestId, and supplierName creates one order from an approved request.
+- GET /api/purchase-orders?companyId={companyId} lists orders. The demo stores the supplier name on the order.
