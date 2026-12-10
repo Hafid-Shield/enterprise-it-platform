@@ -54,6 +54,23 @@ class SoftwareAccessController {
                 """).param(companyId).query(SoftwareRequest.class).list();
     }
 
+    @PutMapping("/{id}/decision")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void decide(@PathVariable UUID id, @RequestParam UUID companyId,
+                @Valid @RequestBody Decision input) {
+        verifyEmployee(companyId, input.reviewerId());
+        int changed = db.sql("""
+                UPDATE software_requests SET status = ?, decided_by = ?, decided_at = CURRENT_TIMESTAMP
+                WHERE id = ? AND company_id = ? AND status = 'PENDING' AND employee_id <> ?
+                """).params(input.outcome().name(), input.reviewerId(), id, companyId, input.reviewerId()).update();
+        if (changed == 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Request cannot be decided");
+        }
+    }
+
+    enum Outcome { APPROVED, REJECTED }
+    record Decision(@NotNull UUID reviewerId, @NotNull Outcome outcome) {}
+
     private void verifyEmployee(UUID companyId, UUID employeeId) {
         try {
             company.get().uri("/api/companies/{companyId}/employees/{employeeId}", companyId, employeeId)
