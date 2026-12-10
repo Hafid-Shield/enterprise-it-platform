@@ -58,6 +58,7 @@ function openCompany(id) {
     assignmentForm.elements.employeeId.value = '';
     document.getElementById('employees').replaceChildren();
     document.getElementById('equipment').replaceChildren();
+    document.getElementById('history').replaceChildren();
 }
 
 function submit(id, action) {
@@ -112,4 +113,35 @@ submit('assignment', async (input, button) => {
     await refresh();
     return assigning ? 'Equipment assigned.' : 'Equipment returned.';
 });
+document.getElementById('show-history').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    const history = document.getElementById('history');
+    history.replaceChildren();
+    button.disabled = true;
+    try {
+        const assetId = assignmentForm.elements.assetId.value.trim();
+        if (!assetId) throw new Error('Select a piece of equipment first.');
+        const query = '?companyId=' + encodeURIComponent(companyId());
+        const [events, employees] = await Promise.all([
+            api('/api/equipment/' + encodeURIComponent(assetId) + '/history' + query),
+            api('/api/employees' + query)
+        ]);
+        const names = new Map(employees.map((employee) => [employee.id, employee.fullName]));
+        for (const entry of events) {
+            const item = document.createElement('li');
+            item.textContent = [
+                entry.action === 'ASSIGNED' ? 'Assigned' : 'Returned',
+                names.get(entry.employeeId) || entry.employeeId,
+                new Date(entry.occurredAt).toLocaleString()
+            ].join(' · ');
+            history.append(item);
+        }
+        notice.textContent = events.length ? 'Equipment history loaded.' : 'No assignments recorded yet.';
+    } catch (error) {
+        notice.textContent = error.message;
+    } finally {
+        button.disabled = false;
+    }
+});
+
 if (activeCompany.value) refresh().catch((error) => { notice.textContent = error.message; });
