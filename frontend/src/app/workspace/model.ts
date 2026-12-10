@@ -47,6 +47,7 @@ export interface TablePanel {
   roles?: readonly Role[];
   columns: readonly Column[];
   load: (api: Gateway) => Promise<Row[]>;
+  pollMs?: number;
   actions?: readonly RowAction[];
 }
 export type Panel = FormPanel | TablePanel;

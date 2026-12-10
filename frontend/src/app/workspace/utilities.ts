@@ -45,7 +45,8 @@ export const utilityScreens: readonly Screen[] = [
             eventId: crypto.randomUUID(), message: value(input, 'message') }));
           return 'Notification sent.';
         } },
-      { kind: 'table', id: 'inbox', title: 'My inbox',
+
+      { kind: 'table', id: 'inbox', title: 'My inbox', pollMs: 5000,
         columns: [column('message', 'Message'), column('status', 'Status'), date('createdAt', 'Received')],
         load: api => api.read('/api/notifications', api.scope({ employeeId: api.signedIn().employeeId })),
         actions: [{ label: 'Mark read', when: row => row['status'] === 'UNREAD',

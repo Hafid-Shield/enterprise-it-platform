@@ -88,6 +88,16 @@ class TenantAuthorizationFilterTest {
                 "hr", HttpStatus.FORBIDDEN);
     }
 
+    @Test
+    void purchaseHistoryIsLimitedToTheSignedInEmployee() {
+        assertForwarded(MockServerHttpRequest.get("/api/purchase-requests/mine?companyId=" + ALPHA + "&employeeId=" + EMPLOYEE)
+                .build(), "employee");
+        assertBlocked(MockServerHttpRequest.get("/api/purchase-requests/mine?companyId=" + ALPHA + "&employeeId=" + OTHER)
+                .build(), "employee", HttpStatus.FORBIDDEN);
+        assertBlocked(MockServerHttpRequest.get("/api/purchase-requests/mine?companyId=" + BETA + "&employeeId=" + EMPLOYEE)
+                .build(), "employee", HttpStatus.FORBIDDEN);
+    }
+
     private MockServerHttpRequest report(String companyId, String actorId) {
         return MockServerHttpRequest.post("/api/support-tickets").contentType(MediaType.APPLICATION_JSON)
                 .body("{\"companyId\":\"" + companyId + "\",\"reporterId\":\"" + actorId + "\"}");

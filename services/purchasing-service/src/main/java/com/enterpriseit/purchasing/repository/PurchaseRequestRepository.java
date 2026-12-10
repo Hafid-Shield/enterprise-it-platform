@@ -12,6 +12,7 @@ public interface PurchaseRequestRepository extends JpaRepository<PurchaseRequest
     List<PurchaseRequest> findAllByCompanyIdOrderByRequestedAtDescIdAsc(UUID companyId);
 
 
+    List<PurchaseRequest> findAllByCompanyIdAndEmployeeIdOrderByRequestedAtDescIdAsc(UUID companyId, UUID employeeId);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<PurchaseRequest> findByCompanyIdAndId(UUID companyId, UUID id);
 }

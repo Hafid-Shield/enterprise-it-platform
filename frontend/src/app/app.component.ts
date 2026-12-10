@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Gateway, errorMessage } from './gateway.service';
+import { roleHelp } from './role-help';
 import { screens, Screen } from './catalog';
 import { WorkspaceComponent } from './workspace/workspace.component';
 
@@ -10,6 +11,7 @@ import { WorkspaceComponent } from './workspace/workspace.component';
 })
 export class AppComponent {
   protected readonly gateway = inject(Gateway);
+  protected readonly roleHelp = roleHelp;
   protected readonly loading = signal(true);
   protected readonly error = signal('');
   protected readonly selectedId = signal('');

@@ -6,7 +6,7 @@ const decisions = (route: string, roles: typeof admins) => (['APPROVED', 'REJECT
   roles,
   when: (row: Record<string, unknown>, session: { employeeId: string }) =>
     row['status'] === 'PENDING' && row['employeeId'] !== session.employeeId,
-  run: update('PUT', row => route + '/' + uuid(row) + '/decision', 'Decision recorded.',
+  run: update('PUT', row => route + '/' + uuid(row) + '/decision', "Request " + outcome.toLowerCase() + ".",
     api => ({ reviewerId: api.signedIn().employeeId, outcome })),
 }));
 
@@ -79,6 +79,10 @@ export const requestScreens: readonly Screen[] = [
           }));
           return 'Purchase request submitted.';
         } },
+      { kind: 'table', id: 'my-purchases', title: 'My purchase requests',
+        columns: [column('itemName', 'Item'), column('quantity', 'Quantity'), column('status', 'Status'),
+          date('requestedAt', 'Requested'), date('decidedAt', 'Decided')],
+        load: api => api.read('/api/purchase-requests/mine', api.scope({ employeeId: api.signedIn().employeeId })) },
       listTable('purchases', 'Purchase requests', '/api/purchase-requests',
         [column('itemName', 'Item'), column('quantity', 'Quantity'), column('reason', 'Reason'),
           column('status', 'Status'), date('requestedAt', 'Requested')], purchasing,
