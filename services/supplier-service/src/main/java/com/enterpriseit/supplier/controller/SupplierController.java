@@ -28,4 +28,8 @@ class SupplierController {
         return service.list(companyId);
     }
 
+    @GetMapping("/{id}/orders")
+    List<OrderView> orders(@PathVariable UUID id, @RequestParam UUID companyId) {
+        return service.orders(companyId, id);
+    }
 }

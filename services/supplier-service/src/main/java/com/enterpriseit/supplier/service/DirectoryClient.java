@@ -29,24 +29,23 @@ class DirectoryClient {
     }
 
     Order requireOrder(UUID companyId, UUID orderId) {
-        Order[] orders;
+        return ordersForCompany(companyId).stream().filter(order -> orderId.equals(order.id()))
+                .findFirst().orElseThrow(() ->
+                        new ServiceFailure(ServiceFailure.Kind.NOT_FOUND, "Purchase order not found in this company"));
+    }
+
+    java.util.List<Order> ordersForCompany(UUID companyId) {
         try {
-            orders = purchasing.get().uri("/api/purchase-orders?companyId={companyId}", companyId)
+            Order[] orders = purchasing.get().uri("/api/purchase-orders?companyId={companyId}", companyId)
                     .retrieve().body(Order[].class);
+            return orders == null ? java.util.List.of() : java.util.List.of(orders);
         } catch (RestClientException exception) {
             throw new ServiceFailure(ServiceFailure.Kind.UNAVAILABLE, "Purchasing service unavailable");
         }
-        if (orders != null) {
-            for (Order order : orders) {
-                if (orderId.equals(order.id())) {
-                    return order;
-                }
-            }
-        }
-        throw new ServiceFailure(ServiceFailure.Kind.NOT_FOUND, "Purchase order not found in this company");
     }
 
-    record Order(UUID id, String supplierName) {}
+    record Order(UUID id, String supplierName, String itemName, int quantity) {}
+
 
     private void verify(String path, Object... ids) {
         try {

@@ -36,6 +36,15 @@ public class SupplierService {
         return records.findAllByCompanyIdOrderByCreatedAtDescIdAsc(companyId).stream().map(SupplierService::view).toList();
     }
 
+    public List<OrderView> orders(UUID companyId, UUID supplierId) {
+        Supplier supplier = records.findByCompanyIdAndId(companyId, supplierId)
+                .orElseThrow(() -> new ServiceFailure(ServiceFailure.Kind.NOT_FOUND, "Supplier not found"));
+        return directory.ordersForCompany(companyId).stream()
+                .filter(order -> supplier.getName().equalsIgnoreCase(order.supplierName()))
+                .map(order -> new OrderView(order.id(), order.itemName(), order.quantity()))
+                .toList();
+    }
+
     private static View view(Supplier item) {
         return new View(item.getId(), item.getName(), item.getContactEmail(), item.getCreatedAt());
     }
