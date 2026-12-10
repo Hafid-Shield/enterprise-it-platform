@@ -30,6 +30,11 @@ class CompanyEmployeeController {
         return service.createDepartment(companyId, request);
     }
 
+    @GetMapping("/companies/{companyId}/departments")
+    List<DepartmentView> listDepartments(@PathVariable UUID companyId) {
+        return service.listDepartments(companyId);
+    }
+
     @PostMapping("/employees")
     @ResponseStatus(HttpStatus.CREATED)
     Created createEmployee(@Valid @RequestBody NewEmployee request) {

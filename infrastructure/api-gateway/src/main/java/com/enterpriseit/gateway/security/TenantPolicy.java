@@ -22,6 +22,7 @@ final class TenantPolicy {
     private static final List<Rule> RULES = List.of(
             rule("GET", "/api/companies/(" + ID + ")", Scope.PATH, null, ADMIN, EMPLOYEE, TECH, BUYER, FINANCE, AUDITOR, HR),
             rule("POST", "/api/companies/(" + ID + ")/departments", Scope.PATH, null, ADMIN, HR),
+            rule("GET", "/api/companies/(" + ID + ")/departments", Scope.PATH, null, ADMIN, HR),
             rule("GET", "/api/employees", Scope.QUERY, null, ADMIN, TECH, HR),
             rule("POST", "/api/employees", Scope.BODY, null, ADMIN, HR),
             rule("GET", "/api/equipment", Scope.QUERY, null, ADMIN, TECH),

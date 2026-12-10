@@ -1,9 +1,11 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Gateway, errorMessage } from './gateway.service';
 import { screens, Screen } from './catalog';
+import { WorkspaceComponent } from './workspace/workspace.component';
 
 @Component({
   selector: 'it-app',
+  imports: [WorkspaceComponent],
   templateUrl: './app.component.html',
 })
 export class AppComponent {
@@ -13,7 +15,7 @@ export class AppComponent {
   protected readonly selectedId = signal('');
   protected readonly screens = computed(() => screens.filter(screen => this.gateway.has(screen.roles)));
   protected readonly active = computed(() => this.screens().find(screen => screen.id === this.selectedId())
-    ?? this.screens()[0]);
+    ?? this.screens().at(0));
 
   constructor() {
     void this.gateway.restore().catch(error => this.error.set(errorMessage(error)))

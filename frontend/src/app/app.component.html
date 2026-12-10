@@ -19,6 +19,7 @@
     <main id="main" class="workspace">
       @if (active(); as screen) {
         <header class="page-heading"><h1>{{ screen.title }}</h1><p>{{ screen.description }}</p></header>
+        @for (current of [screen]; track current.id) { <it-workspace [screen]="current" /> }
       } @else {
         <header class="page-heading"><h1>Your workspace</h1><p>No workspaces are available for this account.</p></header>
       }

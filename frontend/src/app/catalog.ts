@@ -1,10 +1,5 @@
-import type { Role } from './gateway.service';
+import { peopleEquipment } from './workspace/people-equipment';
+import type { Screen } from './workspace/model';
+export type { Screen } from './workspace/model';
 
-export interface Screen {
-  id: string;
-  title: string;
-  description: string;
-  roles: readonly Role[];
-}
-
-export const screens: readonly Screen[] = [];
+export const screens: readonly Screen[] = [...peopleEquipment];

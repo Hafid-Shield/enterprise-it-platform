@@ -53,6 +53,13 @@ public class CompanyEmployeeService {
         return new Created(id);
     }
 
+    public List<DepartmentView> listDepartments(UUID companyId) {
+        verifyCompany(companyId);
+        return departments.findAllById_CompanyIdOrderByNameAsc(companyId).stream()
+                .map(department -> new DepartmentView(department.getId().id(), department.getName()))
+                .toList();
+    }
+
     public List<EmployeeView> listEmployees(UUID companyId) {
         return employees.findAllByCompanyIdOrderByFullNameAscIdAsc(companyId).stream()
                 .map(employee -> new EmployeeView(employee.getId(), employee.getDepartmentId(),
