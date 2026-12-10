@@ -73,6 +73,19 @@ class SupportController {
 
     record Assignment(@NotNull UUID technicianId) {}
 
+    @PutMapping("/{id}/repair")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void recordRepair(@PathVariable UUID id, @RequestParam UUID companyId, @Valid @RequestBody Repair input) {
+        int changed = db.sql("""
+                UPDATE support_tickets
+                SET status = 'RESOLVED', repair_note = ?, resolved_at = CURRENT_TIMESTAMP
+                WHERE id = ? AND company_id = ? AND status = 'ASSIGNED' AND technician_id = ?
+                """).params(input.note().strip(), id, companyId, input.technicianId()).update();
+        requireTransition(changed);
+    }
+
+    record Repair(@NotNull UUID technicianId, @NotBlank @Size(max = 2000) String note) {}
+
     private void requireTransition(int changed) {
         if (changed == 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ticket cannot make this transition");
