@@ -5,6 +5,7 @@
 <title>Enterprise IT · Equipment workspace</title>
 <style>
 body { font: 16px system-ui, sans-serif; max-width: 68rem; margin: 2rem auto; padding: 0 1rem; color: #182b33; background: #eef4f2; }
+[hidden] { display: none !important; }
 main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1rem; }
 section { background: white; padding: 1rem; border: 1px solid #bacdc6; border-radius: .6rem; }
 h2 { margin-top: 0; }
@@ -18,19 +19,19 @@ td, th { padding: .4rem; border-bottom: 1px solid #bacdc6; }
 </style>
 <header>
 <h1>Enterprise IT Equipment Workspace</h1>
-<p>Local demo. Use sample company and employee details.</p>
+<p id="identity"></p>
+<p><a id="sign-in" href="/oauth2/authorization/keycloak">Sign in with Keycloak</a>
+<button id="sign-out" type="button" hidden>Sign out</button></p>
 <p id="notice" role="status" aria-live="polite"></p>
 </header>
-<main>
-<section>
+<main id="workspace" hidden>
+<section data-admin hidden>
 <h2>Company setup</h2>
-<form id="company"><label>Company name <input name="name" required maxlength="150"></label><button>Create company</button></form>
-<form id="context"><label>Active company ID <input name="companyId" required></label><button>Open company</button></form>
 <form id="department"><label>Department name <input name="name" required maxlength="150"></label><button>Create department</button></form>
 </section>
-<section>
+<section data-it hidden>
 <h2>Employees</h2>
-<form id="employee">
+<form id="employee" data-admin hidden>
 <label>Department ID <input name="departmentId" required></label>
 <label>Full name <input name="fullName" required maxlength="150"></label>
 <label>Job title <input name="jobTitle" required maxlength="150"></label>
@@ -38,7 +39,7 @@ td, th { padding: .4rem; border-bottom: 1px solid #bacdc6; }
 </form>
 <ul id="employees"></ul>
 </section>
-<section>
+<section data-it hidden>
 <h2>Equipment</h2>
 <form id="asset">
 <label>Asset tag <input name="assetTag" required maxlength="80"></label>
@@ -54,6 +55,19 @@ td, th { padding: .4rem; border-bottom: 1px solid #bacdc6; }
 <ul id="equipment"></ul>
 <button type="button" id="show-history">Show selected equipment history</button>
 <ol id="history"></ol>
+</section>
+<section>
+<h2>IT requests</h2>
+<form id="report">
+<label>Problem title <input name="title" required maxlength="150"></label>
+<label>Description <textarea name="description" required maxlength="2000"></textarea></label>
+<button>Report a problem</button>
+</form>
+<form id="software">
+<label>Software name <input name="softwareName" required maxlength="150"></label>
+<label>Reason <textarea name="reason" required maxlength="500"></textarea></label>
+<button>Request software</button>
+</form>
 </section>
 </main>
 <script src="/workspace.js" defer></script>

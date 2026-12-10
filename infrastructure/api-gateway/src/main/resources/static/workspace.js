@@ -1,14 +1,15 @@
 const form = (id) => document.getElementById(id);
-const activeCompany = form('context').elements.companyId;
+let session;
 const notice = document.getElementById('notice');
 const employeeForm = form('employee');
 const assignmentForm = form('assignment');
-activeCompany.value = sessionStorage.getItem('companyId') || '';
 
 async function api(path, method = 'GET', body) {
+    const headers = new Headers(body ? { 'Content-Type': 'application/json' } : {});
+    if (method !== 'GET' && session) headers.set(session.csrfHeader, session.csrfToken);
     const response = await fetch(path, {
         method,
-        headers: body ? { 'Content-Type': 'application/json' } : {},
+        headers,
         body: body ? JSON.stringify(body) : undefined
     });
     if (!response.ok) throw new Error(path.split('?')[0] + ' returned HTTP ' + response.status);
@@ -16,9 +17,8 @@ async function api(path, method = 'GET', body) {
 }
 
 function companyId() {
-    const id = activeCompany.value.trim();
-    if (!id) throw new Error('Create or open a company first.');
-    return id;
+    if (!session) throw new Error('Sign in first.');
+    return session.companyId;
 }
 
 function showList(id, items, describe, onSelect) {
@@ -50,17 +50,6 @@ async function refresh() {
         (id) => { assignmentForm.elements.assetId.value = id; });
 }
 
-function openCompany(id) {
-    activeCompany.value = id;
-    sessionStorage.setItem('companyId', id);
-    employeeForm.elements.departmentId.value = '';
-    assignmentForm.elements.assetId.value = '';
-    assignmentForm.elements.employeeId.value = '';
-    document.getElementById('employees').replaceChildren();
-    document.getElementById('equipment').replaceChildren();
-    document.getElementById('history').replaceChildren();
-}
-
 function submit(id, action) {
     form(id).addEventListener('submit', async (event) => {
         event.preventDefault();
@@ -77,18 +66,6 @@ function submit(id, action) {
     });
 }
 
-submit('company', async (input) => {
-    const { id } = await api('/api/companies', 'POST', input);
-    openCompany(id);
-    return 'Company created. Add a department next.';
-});
-submit('context', async () => {
-    const id = companyId();
-    await api('/api/companies/' + encodeURIComponent(id));
-    openCompany(id);
-    await refresh();
-    return 'Company opened.';
-});
 submit('department', async (input) => {
     const { id } = await api('/api/companies/' + encodeURIComponent(companyId()) + '/departments', 'POST', input);
     employeeForm.elements.departmentId.value = id;
@@ -144,4 +121,49 @@ document.getElementById('show-history').addEventListener('click', async (event) 
     }
 });
 
-if (activeCompany.value) refresh().catch((error) => { notice.textContent = error.message; });
+submit('report', async (input) => {
+    await api('/api/support-tickets', 'POST', {
+        ...input, companyId: companyId(), reporterId: session.employeeId
+    });
+    form('report').reset();
+    return 'Problem reported.';
+});
+submit('software', async (input) => {
+    await api('/api/software-requests', 'POST', {
+        ...input, companyId: companyId(), employeeId: session.employeeId
+    });
+    form('software').reset();
+    return 'Software requested.';
+});
+
+async function start() {
+    const response = await fetch('/session', { cache: 'no-store' });
+    if (response.status === 401) return;
+    if (!response.ok) throw new Error('This account has no Enterprise IT access.');
+    session = await response.json();
+    const admin = session.roles.includes('company-admin');
+    const it = admin || session.roles.includes('technician');
+    document.getElementById('identity').textContent = session.username + ' · ' + session.roles.join(', ');
+    document.getElementById('sign-in').hidden = true;
+    document.getElementById('sign-out').hidden = false;
+    document.getElementById('workspace').hidden = false;
+    document.querySelectorAll('[data-admin]').forEach((element) => { element.hidden = !admin; });
+    document.querySelectorAll('[data-it]').forEach((element) => { element.hidden = !it; });
+    if (it) await refresh();
+}
+
+document.getElementById('sign-out').addEventListener('click', () => {
+    if (!session) return;
+    const logout = document.createElement('form');
+    logout.action = '/logout';
+    logout.method = 'post';
+    const csrf = document.createElement('input');
+    csrf.type = 'hidden';
+    csrf.name = '_csrf';
+    csrf.value = session.csrfToken;
+    logout.append(csrf);
+    document.body.append(logout);
+    logout.submit();
+});
+
+start().catch((error) => { notice.textContent = error.message; });
