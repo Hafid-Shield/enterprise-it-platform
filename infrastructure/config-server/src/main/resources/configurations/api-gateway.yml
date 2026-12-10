@@ -23,3 +23,7 @@ spring:
               uri: lb://software-access-service
               predicates:
                 - Path=/api/software-requests,/api/software-requests/**
+            - id: it-support
+              uri: lb://it-support-service
+              predicates:
+                - Path=/api/support-tickets,/api/support-tickets/**

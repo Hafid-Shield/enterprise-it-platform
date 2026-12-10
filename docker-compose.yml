@@ -124,7 +124,39 @@ services:
       software-db:
         condition: service_healthy
 
+  support-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: support
+      POSTGRES_USER: support_app
+      POSTGRES_PASSWORD: ${SUPPORT_DB_PASSWORD:-local-support-dev}
+    volumes:
+      - support-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "support_app", "-d", "support"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  it-support-service:
+    build:
+      context: ./services/it-support-service
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      COMPANY_SERVICE_URL: http://company-employee-service:8081
+      SUPPORT_DB_URL: jdbc:postgresql://support-db:5432/support
+      SUPPORT_DB_USER: support_app
+      SUPPORT_DB_PASSWORD: ${SUPPORT_DB_PASSWORD:-local-support-dev}
+    depends_on:
+      config-server:
+        condition: service_healthy
+      discovery-service:
+        condition: service_started
+      support-db:
+        condition: service_healthy
+
 volumes:
   equipment-data:
   software-data:
+  support-data:
   company-data:
