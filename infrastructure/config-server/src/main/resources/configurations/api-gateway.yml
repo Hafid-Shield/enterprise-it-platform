@@ -19,3 +19,7 @@ spring:
               uri: lb://equipment-service
               predicates:
                 - Path=/api/equipment,/api/equipment/**
+            - id: software-access
+              uri: lb://software-access-service
+              predicates:
+                - Path=/api/software-requests,/api/software-requests/**

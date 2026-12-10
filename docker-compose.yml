@@ -93,6 +93,38 @@ services:
       equipment-db:
         condition: service_healthy
 
+  software-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: software
+      POSTGRES_USER: software_app
+      POSTGRES_PASSWORD: ${SOFTWARE_DB_PASSWORD:-local-software-dev}
+    volumes:
+      - software-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "software_app", "-d", "software"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  software-access-service:
+    build:
+      context: ./services/software-access-service
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      COMPANY_SERVICE_URL: http://company-employee-service:8081
+      SOFTWARE_DB_URL: jdbc:postgresql://software-db:5432/software
+      SOFTWARE_DB_USER: software_app
+      SOFTWARE_DB_PASSWORD: ${SOFTWARE_DB_PASSWORD:-local-software-dev}
+    depends_on:
+      config-server:
+        condition: service_healthy
+      discovery-service:
+        condition: service_started
+      software-db:
+        condition: service_healthy
+
 volumes:
   equipment-data:
+  software-data:
   company-data:
