@@ -77,4 +77,4 @@ These APIs use the gateway on port 8080.
 | Notifications | `POST /api/notifications` creates an in-app notification for one recipient. List with `GET /api/notifications?companyId=...&employeeId=...`. Mark it read with `PUT /api/notifications/{id}/read` and the same query parameters. |
 | Audit | List entries with `GET /api/audit-events?companyId=...` as a company admin or auditor. |
 
-Payments are status records, not money transfers. Company admins can create in-app notifications. Audit writes are reserved for internal integrations. Automatic event delivery and email are still pending.
+Payments are status records, not money transfers. Purchasing sends an in-app notification to the requester after approval or rejection. Company admins can also create in-app notifications. Audit writes are reserved for internal integrations. Purchase decisions are delivered directly to Notifications. A general event broker and email delivery are still pending.

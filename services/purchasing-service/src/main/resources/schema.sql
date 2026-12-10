@@ -28,3 +28,13 @@ CREATE TABLE IF NOT EXISTS purchase_orders (
     created_at TIMESTAMPTZ NOT NULL,
     FOREIGN KEY (company_id, request_id) REFERENCES purchase_requests(company_id, id)
 );
+
+CREATE TABLE IF NOT EXISTS purchase_decision_notifications (
+    id UUID PRIMARY KEY REFERENCES purchase_requests(id),
+    company_id UUID NOT NULL,
+    employee_id UUID NOT NULL,
+    message VARCHAR(500) NOT NULL,
+    next_attempt_at TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX IF NOT EXISTS purchase_decision_notifications_due_idx
+    ON purchase_decision_notifications(next_attempt_at, id);

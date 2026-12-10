@@ -178,6 +178,7 @@ services:
       CONFIG_SERVER_URL: http://config-server:8888
       EUREKA_URL: http://discovery-service:8761/eureka/
       COMPANY_SERVICE_URL: http://company-employee-service:8081
+      NOTIFICATION_SERVICE_URL: http://notification-service:8089
       PURCHASING_DB_URL: jdbc:postgresql://purchasing-db:5432/purchasing
       PURCHASING_DB_USER: purchasing_app
       PURCHASING_DB_PASSWORD: ${PURCHASING_DB_PASSWORD:-local-purchasing-dev}
