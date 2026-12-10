@@ -2,7 +2,8 @@ FROM node:24-bookworm-slim AS frontend
 WORKDIR /workspace/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
-COPY frontend/ ./
+COPY frontend/angular.json frontend/tsconfig.json ./
+COPY frontend/src ./src
 RUN npm run build
 
 FROM maven:3.9-eclipse-temurin-21 AS build

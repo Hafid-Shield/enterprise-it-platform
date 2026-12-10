@@ -1,4 +1,4 @@
-*
+**
 !frontend/
 !frontend/package.json
 !frontend/package-lock.json
@@ -11,3 +11,9 @@
 !infrastructure/api-gateway/pom.xml
 !infrastructure/api-gateway/src/
 !infrastructure/api-gateway/src/**
+**/node_modules
+**/.angular
+**/dist
+**/target
+**/.git
+**/.env
