@@ -1,7 +1,9 @@
 package com.enterpriseit.purchasing.service;
 
+import com.enterpriseit.purchasing.dao.DecisionNotification;
 import com.enterpriseit.purchasing.dao.PurchaseRequest;
 import com.enterpriseit.purchasing.dto.PurchaseRequestDtos.*;
+import com.enterpriseit.purchasing.repository.DecisionNotificationRepository;
 import com.enterpriseit.purchasing.repository.PurchaseRequestRepository;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -18,11 +20,13 @@ import org.springframework.web.client.RestClientException;
 @Transactional(readOnly = true)
 public class PurchaseRequestService {
     private final PurchaseRequestRepository records;
+    private final DecisionNotificationRepository pending;
     private final RestClient company;
 
-    public PurchaseRequestService(PurchaseRequestRepository records, RestClient.Builder builder,
+    public PurchaseRequestService(PurchaseRequestRepository records, DecisionNotificationRepository pending, RestClient.Builder builder,
                          @Value("${company-service.url}") String companyUrl) {
         this.records = records;
+        this.pending = pending;
         this.company = builder.baseUrl(companyUrl).build();
     }
 
@@ -46,7 +50,11 @@ public class PurchaseRequestService {
         if (!"PENDING".equals(request.getStatus()) || request.getEmployeeId().equals(input.reviewerId())) {
             throw new WorkflowException(WorkflowException.Kind.CONFLICT, "Request cannot be decided");
         }
-        request.recordDecision(input.outcome().name(), input.reviewerId(), now());
+        OffsetDateTime decidedAt = now();
+        request.recordDecision(input.outcome().name(), input.reviewerId(), decidedAt);
+        String decision = input.outcome() == Outcome.APPROVED ? "approved" : "rejected";
+        String message = "Your purchase request for " + request.getItemName() + " was " + decision + ".";
+        pending.save(new DecisionNotification(request.getId(), companyId, request.getEmployeeId(), message, decidedAt));
     }
 
     private void verifyEmployee(UUID companyId, UUID employeeId) {

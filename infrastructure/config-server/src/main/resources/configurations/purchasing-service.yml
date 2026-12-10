@@ -14,3 +14,5 @@ eureka:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
 company-service:
   url: ${COMPANY_SERVICE_URL:http://localhost:8081}
+notification-service:
+  url: ${NOTIFICATION_SERVICE_URL:http://localhost:8089}
