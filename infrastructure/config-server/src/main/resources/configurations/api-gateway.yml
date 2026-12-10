@@ -27,3 +27,7 @@ spring:
               uri: lb://it-support-service
               predicates:
                 - Path=/api/support-tickets,/api/support-tickets/**
+            - id: purchasing
+              uri: lb://purchasing-service
+              predicates:
+                - Path=/api/purchase-requests,/api/purchase-requests/**

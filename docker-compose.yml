@@ -155,8 +155,40 @@ services:
       support-db:
         condition: service_healthy
 
+  purchasing-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: purchasing
+      POSTGRES_USER: purchasing_app
+      POSTGRES_PASSWORD: ${PURCHASING_DB_PASSWORD:-local-purchasing-dev}
+    volumes:
+      - purchasing-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "purchasing_app", "-d", "purchasing"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  purchasing-service:
+    build:
+      context: ./services/purchasing-service
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      COMPANY_SERVICE_URL: http://company-employee-service:8081
+      PURCHASING_DB_URL: jdbc:postgresql://purchasing-db:5432/purchasing
+      PURCHASING_DB_USER: purchasing_app
+      PURCHASING_DB_PASSWORD: ${PURCHASING_DB_PASSWORD:-local-purchasing-dev}
+    depends_on:
+      config-server:
+        condition: service_healthy
+      discovery-service:
+        condition: service_started
+      purchasing-db:
+        condition: service_healthy
+
 volumes:
   equipment-data:
   software-data:
   support-data:
+  purchasing-data:
   company-data:
