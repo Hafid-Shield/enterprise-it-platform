@@ -43,3 +43,7 @@ spring:
               uri: lb://document-service
               predicates:
                 - Path=/api/documents,/api/documents/**
+            - id: notification
+              uri: lb://notification-service
+              predicates:
+                - Path=/api/notifications,/api/notifications/**
