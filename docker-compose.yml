@@ -186,9 +186,42 @@ services:
       purchasing-db:
         condition: service_healthy
 
+  supplier-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: supplier
+      POSTGRES_USER: supplier_app
+      POSTGRES_PASSWORD: ${SUPPLIER_DB_PASSWORD:-local-supplier-dev}
+    volumes:
+      - supplier-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "supplier_app", "-d", "supplier"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  supplier-service:
+    build:
+      context: ./services/supplier-service
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      COMPANY_SERVICE_URL: http://company-employee-service:8081
+      PURCHASING_SERVICE_URL: http://purchasing-service:8085
+      SUPPLIER_DB_URL: jdbc:postgresql://supplier-db:5432/supplier
+      SUPPLIER_DB_USER: supplier_app
+      SUPPLIER_DB_PASSWORD: ${SUPPLIER_DB_PASSWORD:-local-supplier-dev}
+    depends_on:
+      config-server:
+        condition: service_healthy
+      discovery-service:
+        condition: service_started
+      supplier-db:
+        condition: service_healthy
+
 volumes:
   equipment-data:
   software-data:
   support-data:
   purchasing-data:
+  supplier-data:
   company-data:

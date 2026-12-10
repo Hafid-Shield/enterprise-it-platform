@@ -31,3 +31,7 @@ spring:
               uri: lb://purchasing-service
               predicates:
                 - Path=/api/purchase-requests,/api/purchase-requests/**,/api/purchase-orders
+            - id: supplier
+              uri: lb://supplier-service
+              predicates:
+                - Path=/api/suppliers,/api/suppliers/**,/api/supplier-deliveries,/api/supplier-deliveries/**
