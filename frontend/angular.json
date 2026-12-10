@@ -16,6 +16,7 @@
             "index": "src/index.html",
             "tsConfig": "tsconfig.json",
             "outputPath": "dist/workspace",
+            "deployUrl": "/ui/",
             "styles": [
               "src/styles.css"
             ]

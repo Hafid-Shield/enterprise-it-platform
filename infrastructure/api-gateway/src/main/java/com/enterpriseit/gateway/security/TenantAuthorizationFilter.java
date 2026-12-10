@@ -24,6 +24,8 @@ import reactor.core.publisher.Mono;
 
 final class TenantAuthorizationFilter implements WebFilter {
     private static final int MAX_BODY_BYTES = 1_500_000;
+    private static final java.util.regex.Pattern UI_ASSET =
+            java.util.regex.Pattern.compile("/ui/[A-Za-z0-9][A-Za-z0-9._-]*\\.(js|css)");
     private final ObjectMapper strictJson;
 
     TenantAuthorizationFilter(ObjectMapper mapper) {
@@ -36,7 +38,7 @@ final class TenantAuthorizationFilter implements WebFilter {
     public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {
         var request = exchange.getRequest();
         String rawPath = request.getURI().getRawPath();
-        if (java.util.Set.of("/", "/index.html", "/workspace.js", "/session",
+        if (UI_ASSET.matcher(rawPath).matches() || java.util.Set.of("/", "/index.html", "/session",
                 "/oauth2/authorization/keycloak", "/login/oauth2/code/keycloak", "/logout").contains(rawPath)) {
             return chain.filter(exchange);
         }

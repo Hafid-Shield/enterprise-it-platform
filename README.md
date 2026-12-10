@@ -30,9 +30,9 @@ Start the stack with the command above. Open http://localhost:8080/ and select *
 
 The gateway checks the signed company ID, employee ID, and role for every business route. For example, HR cannot approve a purchase, and Alpha's admin cannot use Beta's company ID. An employee cannot submit a report using another person's employee ID. The browser uses a session and a CSRF token for writes. API clients can use signed Keycloak access tokens for the gateway audience.
 
-The local realm imports on the first run. Accounts and sample company records are for local development. Company provisioning and audit ingestion are internal operations, so the gateway denies public company creation and audit writes. Existing business containers and databases stay on the Compose network without published ports.
+Docker Compose builds the Angular app and serves it from the gateway on port 8080. The browser workspace has screens for all ten business services, with actions shown by role. Use the gateway URL for Keycloak sign-in. Accounts and sample company records are for local development. Company provisioning and audit ingestion are internal operations, so the gateway denies public company creation and audit writes. Existing business containers and databases stay on the Compose network without published ports.
 
-Run the gateway tests with `mvn -f infrastructure/api-gateway/pom.xml test`.
+The local realm imports on the first run. For frontend-only builds, run `npm --prefix frontend ci` and `npm --prefix frontend run build`. Run the gateway tests with `mvn -f infrastructure/api-gateway/pom.xml test`.
 ## Software access API
 
 Use the gateway on port 8080. An employee and reviewer must exist in the company.

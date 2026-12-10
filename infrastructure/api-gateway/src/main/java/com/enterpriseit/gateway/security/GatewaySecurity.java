@@ -91,7 +91,7 @@ class GatewaySecurity {
         var logout = new OidcClientInitiatedServerLogoutSuccessHandler(clients);
         logout.setPostLogoutRedirectUri("{baseUrl}/");
         return http.authorizeExchange(exchanges -> exchanges
-                        .pathMatchers("/", "/index.html", "/workspace.js", "/oauth2/authorization/keycloak",
+                        .pathMatchers("/", "/index.html", "/ui/*", "/oauth2/authorization/keycloak",
                                 "/login/oauth2/code/keycloak").permitAll()
                         .anyExchange().authenticated())
                 .exceptionHandling(errors -> errors.authenticationEntryPoint(new HttpStatusServerEntryPoint(HttpStatus.UNAUTHORIZED)))

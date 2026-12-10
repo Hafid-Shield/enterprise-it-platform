@@ -21,7 +21,8 @@ services:
       - "127.0.0.1:8761:8761"
   api-gateway:
     build:
-      context: ./infrastructure/api-gateway
+      context: .
+      dockerfile: infrastructure/api-gateway/Dockerfile
     environment:
       KEYCLOAK_BACKCHANNEL: http://keycloak:8080/realms/enterprise-it
       CONFIG_SERVER_URL: http://config-server:8888

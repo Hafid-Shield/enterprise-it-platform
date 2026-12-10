@@ -22,8 +22,16 @@ class SessionController {
         }
         Mono<CsrfToken> csrf = exchange.getRequiredAttribute(CsrfToken.class.getName());
         return csrf.map(token -> ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                .body(new Session(principal.getName(), identity.companyId(), identity.employeeId(), identity.roles(),
+                .body(new Session(username(principal), identity.companyId(), identity.employeeId(), identity.roles(),
                         token.getHeaderName(), token.getToken())));
+    }
+
+    private static String username(Authentication principal) {
+        if (principal.getPrincipal() instanceof org.springframework.security.oauth2.core.oidc.user.OidcUser user
+                && user.getPreferredUsername() != null) {
+            return user.getPreferredUsername();
+        }
+        return principal.getName();
     }
 
     record Session(String username, String companyId, String employeeId, Set<String> roles,
