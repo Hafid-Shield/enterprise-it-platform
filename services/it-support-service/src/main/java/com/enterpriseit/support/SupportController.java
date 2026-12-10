@@ -59,6 +59,26 @@ class SupportController {
                   OffsetDateTime createdAt, UUID technicianId, OffsetDateTime assignedAt,
                   String repairNote, OffsetDateTime resolvedAt) {}
 
+    @PutMapping("/{id}/assignment")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void assign(@PathVariable UUID id, @RequestParam UUID companyId, @Valid @RequestBody Assignment input) {
+        verifyEmployee(companyId, input.technicianId());
+        int changed = db.sql("""
+                UPDATE support_tickets
+                SET status = 'ASSIGNED', technician_id = ?, assigned_at = CURRENT_TIMESTAMP
+                WHERE id = ? AND company_id = ? AND status = 'OPEN'
+                """).params(input.technicianId(), id, companyId).update();
+        requireTransition(changed);
+    }
+
+    record Assignment(@NotNull UUID technicianId) {}
+
+    private void requireTransition(int changed) {
+        if (changed == 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ticket cannot make this transition");
+        }
+    }
+
     private void verifyEmployee(UUID companyId, UUID employeeId) {
         try {
             company.get().uri("/api/companies/{companyId}/employees/{employeeId}", companyId, employeeId)
