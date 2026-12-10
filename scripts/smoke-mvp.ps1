@@ -18,6 +18,7 @@ do {
         Call-Api Get "/api/equipment?companyId=$([guid]::Empty)" | Out-Null
         Call-Api Get "/api/software-requests?companyId=$([guid]::Empty)" | Out-Null
         Call-Api Get "/api/support-tickets?companyId=$([guid]::Empty)" | Out-Null
+        Call-Api Get "/api/purchase-requests?companyId=$([guid]::Empty)" | Out-Null
         break
     } catch {
         if ((Get-Date) -ge $deadline) { throw }
@@ -135,3 +136,27 @@ if ($otherTickets -isnot [array] -or $otherTickets.Count -ne 0) {
     throw 'Expected an empty ticket list for the other company'
 }
 Write-Output 'Support ticket reporting, technician assignment, repair, and company filtering passed.'
+
+$purchase = Call-Api Post '/api/purchase-requests' @{
+    companyId = $company.id
+    employeeId = $employee.id
+    itemName = 'USB-C power adapter'
+    quantity = 2
+    reason = 'Replace damaged adapters'
+}
+if ($purchase.status -ne 'PENDING' -or $purchase.quantity -ne 2) {
+    throw 'Purchase request was not recorded with the requested quantity'
+}
+$purchaseDecision = "/api/purchase-requests/$($purchase.id)/decision?companyId=$($company.id)"
+Call-Api Put $purchaseDecision @{ reviewerId = $reviewer.id; outcome = 'APPROVED' } | Out-Null
+$purchaseResponse = Invoke-WebRequest -Uri "$BaseUrl/api/purchase-requests?companyId=$($company.id)"
+$purchaseItems = ConvertFrom-Json -InputObject $purchaseResponse.Content -NoEnumerate
+$approvedPurchase = $purchaseItems | Where-Object id -eq $purchase.id
+if ($approvedPurchase.status -ne 'APPROVED' -or $approvedPurchase.decidedBy -ne $reviewer.id) {
+    throw 'Purchase approval was not saved'
+}
+$repeat = Invoke-WebRequest -Uri "$BaseUrl$purchaseDecision" -Method Put -ContentType 'application/json' -SkipHttpErrorCheck -Body (
+    @{ reviewerId = $reviewer.id; outcome = 'REJECTED' } | ConvertTo-Json
+)
+if ($repeat.StatusCode -ne 409) { throw 'A decided purchase request must not be changed' }
+Write-Output 'Purchase request quantity, approval, and duplicate decision protection passed.'

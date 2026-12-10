@@ -53,3 +53,11 @@ Use the gateway on port 8080 with demo employees.
 - PUT /api/support-tickets/{id}/repair?companyId={companyId} with technicianId and note.
 
 A ticket goes from OPEN to ASSIGNED to RESOLVED. The repair must identify the assigned technician. The demo takes employee IDs from the request until login and role checks are added.
+
+## Purchasing API
+
+- POST /api/purchase-requests with companyId, employeeId, itemName, quantity, and reason.
+- GET /api/purchase-requests?companyId={companyId} to list requests.
+- PUT /api/purchase-requests/{id}/decision?companyId={companyId} with reviewerId and outcome (APPROVED or REJECTED).
+
+New requests are pending. A different employee from the same company can review a request once. This is a demo workflow. Reviewer permissions and supplier orders are still pending.
