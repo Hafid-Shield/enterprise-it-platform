@@ -57,15 +57,32 @@ class EquipmentController {
         verifyCompanyRecord("/api/companies/{companyId}/employees/{employeeId}",
                 companyId, assignment.employeeId());
         update("""
-                UPDATE equipment SET employee_id = ?
-                WHERE company_id = ? AND id = ? AND employee_id IS NULL
+                WITH assigned AS (
+                    UPDATE equipment SET employee_id = ?
+                    WHERE company_id = ? AND id = ? AND employee_id IS NULL
+                    RETURNING id, employee_id
+                )
+                INSERT INTO equipment_events (equipment_id, employee_id, action)
+                SELECT id, employee_id, 'ASSIGNED' FROM assigned
                 """, assignment.employeeId(), companyId, id);
     }
 
     @DeleteMapping("/{id}/assignment")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void returnEquipment(@PathVariable UUID id, @RequestParam UUID companyId) {
-        update("UPDATE equipment SET employee_id = NULL WHERE company_id = ? AND id = ?", companyId, id);
+        update("""
+                WITH previous AS MATERIALIZED (
+                    SELECT id, employee_id FROM equipment
+                    WHERE company_id = ? AND id = ? AND employee_id IS NOT NULL
+                    FOR UPDATE
+                ), returned AS (
+                    UPDATE equipment SET employee_id = NULL
+                    FROM previous WHERE equipment.id = previous.id
+                    RETURNING equipment.id, previous.employee_id
+                )
+                INSERT INTO equipment_events (equipment_id, employee_id, action)
+                SELECT id, employee_id, 'RETURNED' FROM returned
+                """, companyId, id);
     }
 
     private void update(String sql, Object... parameters) {
