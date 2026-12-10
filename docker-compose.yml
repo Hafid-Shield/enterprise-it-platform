@@ -23,6 +23,7 @@ services:
     build:
       context: ./infrastructure/api-gateway
     environment:
+      KEYCLOAK_BACKCHANNEL: http://keycloak:8080/realms/enterprise-it
       CONFIG_SERVER_URL: http://config-server:8888
       EUREKA_URL: http://discovery-service:8761/eureka/
     depends_on:
