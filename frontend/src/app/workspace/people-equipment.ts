@@ -18,12 +18,15 @@ export const peopleEquipment: readonly Screen[] = [
       { kind: 'form', id: 'employee', title: 'Add an employee', submitLabel: 'Add employee', roles: people,
         fields: [{ name: 'fullName', label: 'Full name', maxLength: 150 },
           { name: 'jobTitle', label: 'Job title', maxLength: 150 },
+          { name: 'supportTechnician', label: 'Support assignment', required: false,
+            choices: [{value: 'true', label: 'Eligible technician'}, {value: 'false', label: 'Not eligible'}] },
           { name: 'departmentId', label: 'Department', choices: async api =>
             (await api.read<Record<string, unknown>[]>(departments(api.signedIn().companyId)))
               .map(row => ({ value: uuid(row), label: show(row['name']) })) }],
         submit: async (api, values) => {
           await api.send('POST', '/api/employees', bodyScope(api, {
             fullName: value(values, 'fullName'), jobTitle: value(values, 'jobTitle'), departmentId: value(values, 'departmentId'),
+            supportTechnician: values['supportTechnician'] === 'true',
           }));
           return 'Employee added.';
         } },

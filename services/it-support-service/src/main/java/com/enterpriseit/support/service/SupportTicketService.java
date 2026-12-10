@@ -42,7 +42,14 @@ public class SupportTicketService {
 
     @Transactional
     public void assign(UUID id, UUID companyId, Assignment input) {
-        verifyEmployee(companyId, input.technicianId());
+        try {
+            company.get().uri("/api/companies/{companyId}/technicians/{technicianId}", companyId, input.technicianId())
+                    .retrieve().toBodilessEntity();
+        } catch (HttpClientErrorException.NotFound exception) {
+            throw new WorkflowException(WorkflowException.Kind.CONFLICT, "Select an eligible technician from this company");
+        } catch (RestClientException exception) {
+            throw new WorkflowException(WorkflowException.Kind.COMPANY_UNAVAILABLE, "Company service unavailable");
+        }
         SupportTicket ticket = locked(companyId, id);
         if (!"OPEN".equals(ticket.getStatus())) {
             throw conflict();

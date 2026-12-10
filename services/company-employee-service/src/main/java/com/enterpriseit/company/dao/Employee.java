@@ -13,19 +13,23 @@ public class Employee {
     private String fullName;
     private String jobTitle;
 
+    private boolean supportTechnician;
+
     protected Employee() {}
 
-    public Employee(UUID id, UUID companyId, UUID departmentId, String fullName, String jobTitle) {
+    public Employee(UUID id, UUID companyId, UUID departmentId, String fullName, String jobTitle, boolean supportTechnician) {
         this.id = id;
         this.companyId = companyId;
         this.departmentId = departmentId;
         this.fullName = fullName;
         this.jobTitle = jobTitle;
+        this.supportTechnician = supportTechnician;
     }
 
     public UUID getId() { return id; }
     public UUID getCompanyId() { return companyId; }
     public UUID getDepartmentId() { return departmentId; }
     public String getFullName() { return fullName; }
+    public boolean isSupportTechnician() { return supportTechnician; }
     public String getJobTitle() { return jobTitle; }
 }
