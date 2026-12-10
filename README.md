@@ -13,24 +13,26 @@ Run `docker compose up --build` from the repository root.
 
 Run `docker compose down` to stop the services.
 
-## Company & Employee API
+## Sign in and try it
 
-This API is for local development. Keycloak and company membership checks are pending.
-Use demo data only.
+Start the stack with the command above. Open http://localhost:8080/ and select **Sign in with Keycloak**. Use one of the local demo accounts below. All demo accounts use the password `EnterpriseDemo!42`.
 
-- POST /api/companies with {"name":"Demo Company"}
-- POST /api/companies/{companyId}/departments with {"name":"IT"}
-- POST /api/employees with companyId, departmentId, fullName, and jobTitle
-- GET /api/employees?companyId={companyId}
+| Account | Company | Permission examples |
+|---|---|---|
+| alpha-admin | Alpha IT | Manage departments, employees, and equipment. Assign support and review software requests. |
+| alpha-hr | Alpha IT | Manage departments and employees. |
+| alpha-employee | Alpha IT | Report a problem, request software or a purchase, and see their own inbox. |
+| alpha-technician | Alpha IT | Manage equipment, view support tickets, and record their own assigned repairs. |
+| alpha-purchasing | Alpha IT | Review purchase requests, create orders, and manage suppliers. |
+| alpha-finance | Alpha IT | Review invoices and record payment. |
+| alpha-auditor | Alpha IT | Read company audit entries. |
+| beta-admin | Beta IT | Manage Beta IT. |
 
-Send these requests through the API Gateway on port 8080.
+The gateway checks the signed company ID, employee ID, and role for every business route. For example, HR cannot approve a purchase, and Alpha's admin cannot use Beta's company ID. An employee cannot submit a report using another person's employee ID. The browser uses a session and a CSRF token for writes. API clients can use signed Keycloak access tokens for the gateway audience.
 
-## Run the MVP demo
+The local realm imports on the first run. Accounts and sample company records are for local development. Company provisioning and audit ingestion are internal operations, so the gateway denies public company creation and audit writes. Existing business containers and databases stay on the Compose network without published ports.
 
-1. Run `docker compose up --build -d` from this repository.
-2. Open http://localhost:8080/ after the services register with Eureka.
-3. Create a company and department, add an employee, and add a laptop. Select the employee and the laptop in their lists, then click **Assign**. Click **Return equipment** to make it available again.
-
+Run the gateway tests with `mvn -f infrastructure/api-gateway/pom.xml test`.
 ## Software access API
 
 Use the gateway on port 8080. An employee and reviewer must exist in the company.
@@ -39,7 +41,7 @@ Use the gateway on port 8080. An employee and reviewer must exist in the company
 - GET /api/software-requests?companyId={companyId} to view requests and their status.
 - PUT /api/software-requests/{id}/decision?companyId={companyId} with reviewerId and outcome (APPROVED or REJECTED).
 
-The decision records who reviewed the request and when. Use demo accounts until login and reviewer permissions are wired in.
+The decision records who reviewed the request and when. The reviewing user must be signed in with the company admin role.
 
 ## IT Support API
 
@@ -50,7 +52,7 @@ Use the gateway on port 8080 with demo employees.
 - PUT /api/support-tickets/{id}/assignment?companyId={companyId} with technicianId.
 - PUT /api/support-tickets/{id}/repair?companyId={companyId} with technicianId and note.
 
-A ticket goes from OPEN to ASSIGNED to RESOLVED. The repair must identify the assigned technician. The demo takes employee IDs from the request until login and role checks are added.
+A ticket goes from OPEN to ASSIGNED to RESOLVED. The repair must identify the assigned technician. The gateway checks that the reporter or repairing technician ID matches the signed-in user.
 
 ## Purchasing API
 
@@ -58,7 +60,7 @@ A ticket goes from OPEN to ASSIGNED to RESOLVED. The repair must identify the as
 - GET /api/purchase-requests?companyId={companyId} to list requests.
 - PUT /api/purchase-requests/{id}/decision?companyId={companyId} with reviewerId and outcome (APPROVED or REJECTED).
 
-New requests are pending. A different employee from the same company can review a request once. This is a demo workflow. Reviewer permissions and supplier delivery integration are still pending.
+New requests are pending. A different employee from the same company with purchase review permission can decide once.
 
 - POST /api/purchase-orders with companyId, requestId, and supplierName creates one order from an approved request.
 - GET /api/purchase-orders?companyId={companyId} lists orders. The demo stores the supplier name on the order.
@@ -73,6 +75,6 @@ These APIs use the gateway on port 8080.
 | Finance | `POST /api/invoices` records an invoice for an existing order. List with `GET /api/invoices?companyId=...`, approve with `PUT /api/invoices/{id}/approval?companyId=...`, and record payment with `PUT /api/invoices/{id}/payment?companyId=...`. Payment only follows approval. |
 | Documents | `POST /api/documents` receives `companyId`, `filename`, and `contentBase64` (up to 1 MiB decoded). List metadata with `GET /api/documents?companyId=...`. Download the original bytes with `GET /api/documents/{id}/content?companyId=...`. |
 | Notifications | `POST /api/notifications` creates an in-app notification for one recipient. List with `GET /api/notifications?companyId=...&employeeId=...`. Mark it read with `PUT /api/notifications/{id}/read` and the same query parameters. |
-| Audit | `POST /api/audit-events` appends an actor, action, and resource to the audit log. List entries with `GET /api/audit-events?companyId=...`. |
+| Audit | List entries with `GET /api/audit-events?companyId=...` as a company admin or auditor. |
 
-Payments are status records, not money transfers. Notification and audit records are submitted through the API in this version. A message broker, email delivery, and Keycloak enforcement are future work. Company and employee IDs are inputs for the demo, so use sample data only.
+Payments are status records, not money transfers. Company admins can create in-app notifications. Audit writes are reserved for internal integrations. Automatic event delivery and email are still pending.

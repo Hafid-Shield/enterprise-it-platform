@@ -13,30 +13,31 @@ final class TenantPolicy {
     private static final String ADMIN = "company-admin";
     private static final String EMPLOYEE = "employee";
     private static final String TECH = "technician";
+    private static final String HR = "hr";
     private static final String BUYER = "purchasing";
     private static final String FINANCE = "finance";
     private static final String AUDITOR = "auditor";
     private static final String ID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 
     private static final List<Rule> RULES = List.of(
-            rule("GET", "/api/companies/(" + ID + ")", Scope.PATH, null, ADMIN, EMPLOYEE, TECH, BUYER, FINANCE, AUDITOR),
-            rule("POST", "/api/companies/(" + ID + ")/departments", Scope.PATH, null, ADMIN),
-            rule("GET", "/api/employees", Scope.QUERY, null, ADMIN, TECH),
-            rule("POST", "/api/employees", Scope.BODY, null, ADMIN),
+            rule("GET", "/api/companies/(" + ID + ")", Scope.PATH, null, ADMIN, EMPLOYEE, TECH, BUYER, FINANCE, AUDITOR, HR),
+            rule("POST", "/api/companies/(" + ID + ")/departments", Scope.PATH, null, ADMIN, HR),
+            rule("GET", "/api/employees", Scope.QUERY, null, ADMIN, TECH, HR),
+            rule("POST", "/api/employees", Scope.BODY, null, ADMIN, HR),
             rule("GET", "/api/equipment", Scope.QUERY, null, ADMIN, TECH),
             rule("POST", "/api/equipment", Scope.BODY, null, ADMIN, TECH),
             rule("GET", "/api/equipment/" + ID + "/history", Scope.QUERY, null, ADMIN, TECH),
             rule("PUT", "/api/equipment/" + ID + "/assignment", Scope.QUERY, null, ADMIN, TECH),
             rule("DELETE", "/api/equipment/" + ID + "/assignment", Scope.QUERY, null, ADMIN, TECH),
             rule("GET", "/api/software-requests", Scope.QUERY, null, ADMIN),
-            rule("POST", "/api/software-requests", Scope.BODY, "employeeId", ADMIN, EMPLOYEE, TECH, BUYER, FINANCE, AUDITOR),
+            rule("POST", "/api/software-requests", Scope.BODY, "employeeId", ADMIN, EMPLOYEE, TECH, BUYER, FINANCE, AUDITOR, HR),
             rule("PUT", "/api/software-requests/" + ID + "/decision", Scope.QUERY, "reviewerId", ADMIN),
             rule("GET", "/api/support-tickets", Scope.QUERY, null, ADMIN, TECH),
-            rule("POST", "/api/support-tickets", Scope.BODY, "reporterId", ADMIN, EMPLOYEE, TECH, BUYER, FINANCE, AUDITOR),
+            rule("POST", "/api/support-tickets", Scope.BODY, "reporterId", ADMIN, EMPLOYEE, TECH, BUYER, FINANCE, AUDITOR, HR),
             rule("PUT", "/api/support-tickets/" + ID + "/assignment", Scope.QUERY, null, ADMIN),
             rule("PUT", "/api/support-tickets/" + ID + "/repair", Scope.QUERY, "technicianId", ADMIN, TECH),
             rule("GET", "/api/purchase-requests", Scope.QUERY, null, ADMIN, BUYER),
-            rule("POST", "/api/purchase-requests", Scope.BODY, "employeeId", ADMIN, EMPLOYEE, TECH, BUYER, FINANCE, AUDITOR),
+            rule("POST", "/api/purchase-requests", Scope.BODY, "employeeId", ADMIN, EMPLOYEE, TECH, BUYER, FINANCE, AUDITOR, HR),
             rule("PUT", "/api/purchase-requests/" + ID + "/decision", Scope.QUERY, "reviewerId", ADMIN, BUYER),
             rule("GET", "/api/purchase-orders", Scope.QUERY, null, ADMIN, BUYER, FINANCE),
             rule("POST", "/api/purchase-orders", Scope.BODY, null, ADMIN, BUYER),
@@ -50,8 +51,8 @@ final class TenantPolicy {
             rule("PUT", "/api/invoices/" + ID + "/(approval|payment)", Scope.QUERY, null, ADMIN, FINANCE),
             rule("GET", "/api/documents(?:/" + ID + "/content)?", Scope.QUERY, null, ADMIN, TECH, BUYER, FINANCE, AUDITOR),
             rule("POST", "/api/documents", Scope.BODY, null, ADMIN, TECH, BUYER, FINANCE),
-            rule("GET", "/api/notifications", Scope.INBOX, null, ADMIN, EMPLOYEE, TECH, BUYER, FINANCE, AUDITOR),
-            rule("PUT", "/api/notifications/" + ID + "/read", Scope.INBOX, null, ADMIN, EMPLOYEE, TECH, BUYER, FINANCE, AUDITOR),
+            rule("GET", "/api/notifications", Scope.INBOX, null, ADMIN, EMPLOYEE, TECH, BUYER, FINANCE, AUDITOR, HR),
+            rule("PUT", "/api/notifications/" + ID + "/read", Scope.INBOX, null, ADMIN, EMPLOYEE, TECH, BUYER, FINANCE, AUDITOR, HR),
             rule("POST", "/api/notifications", Scope.BODY, null, ADMIN),
             rule("GET", "/api/audit-events", Scope.QUERY, null, ADMIN, AUDITOR)
     );

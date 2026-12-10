@@ -81,6 +81,13 @@ class TenantAuthorizationFilterTest {
         assertThat(TenantPolicy.Identity.from(Map.of("app_roles", List.of("company-admin")))).isNull();
     }
 
+    @Test
+    void hrCanManageEmployeesButCannotApprovePurchases() {
+        assertForwarded(MockServerHttpRequest.get("/api/employees?companyId=" + ALPHA).build(), "hr");
+        assertBlocked(MockServerHttpRequest.put("/api/purchase-requests/" + OTHER + "/decision?companyId=" + ALPHA).build(),
+                "hr", HttpStatus.FORBIDDEN);
+    }
+
     private MockServerHttpRequest report(String companyId, String actorId) {
         return MockServerHttpRequest.post("/api/support-tickets").contentType(MediaType.APPLICATION_JSON)
                 .body("{\"companyId\":\"" + companyId + "\",\"reporterId\":\"" + actorId + "\"}");

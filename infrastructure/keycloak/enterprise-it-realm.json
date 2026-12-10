@@ -25,6 +25,9 @@
       },
       {
         "name": "auditor"
+      },
+      {
+        "name": "hr"
       }
     ]
   },
@@ -283,6 +286,32 @@
           "temporary": false
         }
       ]
+    },
+    {
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "EnterpriseDemo!42",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "hr"
+      ],
+      "firstName": "Alpha",
+      "lastName": "HR",
+      "attributes": {
+        "company_id": [
+          "10000000-0000-4000-8000-000000000001"
+        ],
+        "employee_id": [
+          "30000000-0000-4000-8000-000000000008"
+        ]
+      },
+      "email": "alpha-hr@example.test",
+      "username": "alpha-hr",
+      "emailVerified": true
     }
   ]
 }

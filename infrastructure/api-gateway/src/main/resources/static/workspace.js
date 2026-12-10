@@ -73,8 +73,12 @@ submit('department', async (input) => {
 });
 submit('employee', async (input) => {
     await api('/api/employees', 'POST', { ...input, companyId: companyId() });
-    await refresh();
-    return 'Employee added. Select their name to fill in the assignment form.';
+    if (session.roles.includes('company-admin') || session.roles.includes('technician')) {
+        await refresh();
+    } else {
+        await refreshPeople();
+    }
+    return 'Employee added.';
 });
 submit('asset', async (input) => {
     await api('/api/equipment', 'POST', { ...input, companyId: companyId() });
@@ -136,20 +140,37 @@ submit('software', async (input) => {
     return 'Software requested.';
 });
 
+async function refreshPeople() {
+    const employees = await api('/api/employees?companyId=' + encodeURIComponent(companyId()));
+    const list = document.getElementById('employees');
+    list.replaceChildren();
+    for (const employee of employees) {
+        const row = document.createElement('li');
+        row.textContent = employee.fullName + ' · ' + employee.jobTitle;
+        list.append(row);
+    }
+}
+
 async function start() {
     const response = await fetch('/session', { cache: 'no-store' });
     if (response.status === 401) return;
     if (!response.ok) throw new Error('This account has no Enterprise IT access.');
     session = await response.json();
     const admin = session.roles.includes('company-admin');
+    const hr = admin || session.roles.includes('hr');
     const it = admin || session.roles.includes('technician');
     document.getElementById('identity').textContent = session.username + ' · ' + session.roles.join(', ');
     document.getElementById('sign-in').hidden = true;
     document.getElementById('sign-out').hidden = false;
     document.getElementById('workspace').hidden = false;
-    document.querySelectorAll('[data-admin]').forEach((element) => { element.hidden = !admin; });
+    document.querySelectorAll('[data-hr]').forEach((element) => { element.hidden = !hr; });
+    document.querySelectorAll('[data-people]').forEach((element) => { element.hidden = !(hr || it); });
     document.querySelectorAll('[data-it]').forEach((element) => { element.hidden = !it; });
-    if (it) await refresh();
+    if (it) {
+        await refresh();
+    } else if (hr) {
+        await refreshPeople();
+    }
 }
 
 document.getElementById('sign-out').addEventListener('click', () => {
