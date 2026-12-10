@@ -53,6 +53,7 @@ services:
       EUREKA_URL: http://discovery-service:8761/eureka/
       COMPANY_DB_URL: jdbc:postgresql://company-db:5432/company_employee
       COMPANY_DB_USER: company_app
+      SPRING_SQL_INIT_DATA_LOCATIONS: classpath:demo-data.sql
       COMPANY_DB_PASSWORD: ${COMPANY_DB_PASSWORD:-local-company-dev}
     depends_on:
       config-server:
@@ -343,7 +344,17 @@ services:
       audit-db:
         condition: service_healthy
 
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: ["start-dev", "--import-realm", "--hostname=http://localhost:8180"]
+    ports:
+      - "127.0.0.1:8180:8080"
+    volumes:
+      - keycloak-data:/opt/keycloak/data
+      - ./infrastructure/keycloak/enterprise-it-realm.json:/opt/keycloak/data/import/enterprise-it-realm.json:ro
+
 volumes:
+  keycloak-data:
   equipment-data:
   software-data:
   support-data:
