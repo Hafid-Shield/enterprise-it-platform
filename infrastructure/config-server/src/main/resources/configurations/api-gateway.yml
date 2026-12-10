@@ -10,8 +10,51 @@ spring:
     gateway:
       server:
         webflux:
+          default-filters:
+            - RemoveRequestHeader=Cookie
+            - RemoveRequestHeader=Authorization
           routes:
             - id: company-employee
               uri: lb://company-employee-service
               predicates:
-                - Path=/api/employees,/api/employees/**
+                - Path=/api/employees,/api/employees/**,/api/companies,/api/companies/**
+            - id: equipment
+              uri: lb://equipment-service
+              predicates:
+                - Path=/api/equipment,/api/equipment/**
+            - id: software-access
+              uri: lb://software-access-service
+              predicates:
+                - Path=/api/software-requests,/api/software-requests/**
+            - id: it-support
+              uri: lb://it-support-service
+              predicates:
+                - Path=/api/support-tickets,/api/support-tickets/**
+            - id: purchasing
+              uri: lb://purchasing-service
+              predicates:
+                - Path=/api/purchase-requests,/api/purchase-requests/**,/api/purchase-orders
+            - id: supplier
+              uri: lb://supplier-service
+              predicates:
+                - Path=/api/suppliers,/api/suppliers/**,/api/supplier-deliveries,/api/supplier-deliveries/**
+            - id: finance
+              uri: lb://finance-service
+              predicates:
+                - Path=/api/invoices,/api/invoices/**
+            - id: document
+              uri: lb://document-service
+              predicates:
+                - Path=/api/documents,/api/documents/**
+            - id: notification
+              uri: lb://notification-service
+              predicates:
+                - Path=/api/notifications,/api/notifications/**
+            - id: audit
+              uri: lb://audit-service
+              predicates:
+                - Path=/api/audit-events,/api/audit-events/**
+enterprise:
+  identity:
+    issuer: ${KEYCLOAK_ISSUER:http://localhost:8180/realms/enterprise-it}
+    backchannel: ${KEYCLOAK_BACKCHANNEL:http://127.0.0.1:8180/realms/enterprise-it}
