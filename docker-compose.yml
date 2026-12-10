@@ -312,6 +312,37 @@ services:
       notification-db:
         condition: service_healthy
 
+  audit-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: audit
+      POSTGRES_USER: audit_app
+      POSTGRES_PASSWORD: ${AUDIT_DB_PASSWORD:-local-audit-dev}
+    volumes:
+      - audit-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "audit_app", "-d", "audit"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  audit-service:
+    build:
+      context: ./services/audit-service
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      COMPANY_SERVICE_URL: http://company-employee-service:8081
+      AUDIT_DB_URL: jdbc:postgresql://audit-db:5432/audit
+      AUDIT_DB_USER: audit_app
+      AUDIT_DB_PASSWORD: ${AUDIT_DB_PASSWORD:-local-audit-dev}
+    depends_on:
+      config-server:
+        condition: service_healthy
+      discovery-service:
+        condition: service_started
+      audit-db:
+        condition: service_healthy
+
 volumes:
   equipment-data:
   software-data:
@@ -321,4 +352,5 @@ volumes:
   finance-data:
   document-data:
   notification-data:
+  audit-data:
   company-data:
