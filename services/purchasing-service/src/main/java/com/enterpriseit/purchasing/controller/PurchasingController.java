@@ -30,6 +30,12 @@ class PurchasingController {
         return service.list(companyId);
     }
 
+    @PutMapping("/{id}/decision")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void decide(@PathVariable UUID id, @RequestParam UUID companyId, @Valid @RequestBody Decision input) {
+        service.decide(id, companyId, input);
+    }
+
     @ExceptionHandler(WorkflowException.class)
     ProblemDetail handleWorkflowError(WorkflowException exception) {
         HttpStatus status = switch (exception.kind()) {

@@ -38,6 +38,17 @@ public class PurchaseRequestService {
                 .map(PurchaseRequestService::view).toList();
     }
 
+    @Transactional
+    public void decide(UUID id, UUID companyId, Decision input) {
+        verifyEmployee(companyId, input.reviewerId());
+        PurchaseRequest request = records.findByCompanyIdAndId(companyId, id)
+                .orElseThrow(() -> new WorkflowException(WorkflowException.Kind.CONFLICT, "Request cannot be decided"));
+        if (!"PENDING".equals(request.getStatus()) || request.getEmployeeId().equals(input.reviewerId())) {
+            throw new WorkflowException(WorkflowException.Kind.CONFLICT, "Request cannot be decided");
+        }
+        request.recordDecision(input.outcome().name(), input.reviewerId(), now());
+    }
+
     private void verifyEmployee(UUID companyId, UUID employeeId) {
         try {
             company.get().uri("/api/companies/{companyId}/employees/{employeeId}", companyId, employeeId)

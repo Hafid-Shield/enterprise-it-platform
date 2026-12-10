@@ -32,6 +32,12 @@ public class PurchaseRequest {
         this.requestedAt = requestedAt;
     }
 
+    public void recordDecision(String result, UUID reviewerId, OffsetDateTime time) {
+        status = result;
+        decidedBy = reviewerId;
+        decidedAt = time;
+    }
+
     public UUID getId() { return id; }
     public UUID getCompanyId() { return companyId; }
     public UUID getEmployeeId() { return employeeId; }
