@@ -218,10 +218,43 @@ services:
       supplier-db:
         condition: service_healthy
 
+  finance-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: finance
+      POSTGRES_USER: finance_app
+      POSTGRES_PASSWORD: ${FINANCE_DB_PASSWORD:-local-finance-dev}
+    volumes:
+      - finance-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "finance_app", "-d", "finance"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  finance-service:
+    build:
+      context: ./services/finance-service
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      COMPANY_SERVICE_URL: http://company-employee-service:8081
+      PURCHASING_SERVICE_URL: http://purchasing-service:8085
+      FINANCE_DB_URL: jdbc:postgresql://finance-db:5432/finance
+      FINANCE_DB_USER: finance_app
+      FINANCE_DB_PASSWORD: ${FINANCE_DB_PASSWORD:-local-finance-dev}
+    depends_on:
+      config-server:
+        condition: service_healthy
+      discovery-service:
+        condition: service_started
+      finance-db:
+        condition: service_healthy
+
 volumes:
   equipment-data:
   software-data:
   support-data:
   purchasing-data:
   supplier-data:
+  finance-data:
   company-data:
