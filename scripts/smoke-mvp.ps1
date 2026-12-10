@@ -19,6 +19,10 @@ do {
         Call-Api Get "/api/software-requests?companyId=$([guid]::Empty)" | Out-Null
         Call-Api Get "/api/support-tickets?companyId=$([guid]::Empty)" | Out-Null
         Call-Api Get "/api/purchase-requests?companyId=$([guid]::Empty)" | Out-Null
+        foreach ($route in @('suppliers', 'supplier-deliveries', 'invoices', 'documents', 'audit-events')) {
+            Call-Api Get "/api/${route}?companyId=$([guid]::Empty)" | Out-Null
+        }
+        Call-Api Get "/api/notifications?companyId=$([guid]::Empty)&employeeId=$([guid]::Empty)" | Out-Null
         break
     } catch {
         if ((Get-Date) -ge $deadline) { throw }
@@ -171,3 +175,75 @@ $duplicateOrder = Invoke-WebRequest -Uri "$BaseUrl/api/purchase-orders" -Method 
 )
 if ($duplicateOrder.StatusCode -ne 409) { throw 'A request must not generate two orders' }
 Write-Output 'Purchase order creation and duplicate prevention passed.'
+
+# Supplier and Finance use the approved purchase order created above.
+$supplier = Call-Api Post '/api/suppliers' @{
+    companyId = $company.id
+    name = 'Demo Supplier'
+    contactEmail = 'orders@example.test'
+}
+$supplierOrdersResponse = Invoke-WebRequest -Uri "$BaseUrl/api/suppliers/$($supplier.id)/orders?companyId=$($company.id)"
+$supplierOrders = ConvertFrom-Json -InputObject $supplierOrdersResponse.Content -NoEnumerate
+if (-not ($supplierOrders | Where-Object id -eq $order.id)) { throw 'Supplier could not see its purchase order' }
+$delivery = Call-Api Post '/api/supplier-deliveries' @{
+    companyId = $company.id
+    supplierId = $supplier.id
+    orderId = $order.id
+    status = 'CONFIRMED'
+    expectedAt = (Get-Date).ToUniversalTime().AddDays(2).ToString('o')
+}
+if ($delivery.orderId -ne $order.id -or $delivery.status -ne 'CONFIRMED') {
+    throw 'Supplier delivery confirmation was not saved'
+}
+$invoice = Call-Api Post '/api/invoices' @{
+    companyId = $company.id
+    orderId = $order.id
+    invoiceNumber = 'DEMO-001'
+    amount = 45.50
+    currency = 'USD'
+}
+$invoiceUrl = "/api/invoices/$($invoice.id)"
+$companyQuery = "?companyId=$($company.id)"
+$earlyPayment = Invoke-WebRequest -Uri "$BaseUrl$invoiceUrl/payment$companyQuery" -Method Put -SkipHttpErrorCheck
+if ($earlyPayment.StatusCode -ne 409) { throw 'An unapproved invoice cannot be paid' }
+Call-Api Put "$invoiceUrl/approval$companyQuery" | Out-Null
+Call-Api Put "$invoiceUrl/payment$companyQuery" | Out-Null
+$invoiceList = Invoke-WebRequest -Uri "$BaseUrl/api/invoices$companyQuery"
+$invoices = ConvertFrom-Json -InputObject $invoiceList.Content -NoEnumerate
+$paid = $invoices | Where-Object id -eq $invoice.id
+if ($paid.status -ne 'PAID' -or -not $paid.paidAt) { throw 'Invoice payment was not recorded' }
+
+$contentBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('Demo invoice attachment'))
+$document = Call-Api Post '/api/documents' @{
+    companyId = $company.id
+    filename = 'invoice.txt'
+    contentBase64 = $contentBase64
+}
+$download = Invoke-WebRequest -Uri "$BaseUrl/api/documents/$($document.id)/content$companyQuery"
+if ([Convert]::ToBase64String($download.Content) -ne $contentBase64) { throw 'Document bytes changed' }
+$foreign = Invoke-WebRequest -Uri "$BaseUrl/api/documents/$($document.id)/content?companyId=$($other.id)" -SkipHttpErrorCheck
+if ($foreign.StatusCode -ne 404) { throw 'Document was visible under another company ID' }
+
+$event = Call-Api Post '/api/audit-events' @{
+    companyId = $company.id
+    actorId = $reviewer.id
+    action = 'INVOICE_PAID'
+    resourceType = 'invoice'
+    resourceId = $invoice.id
+}
+if ($event.action -ne 'INVOICE_PAID' -or $event.actorId -ne $reviewer.id) {
+    throw 'Audit record did not identify the action and actor'
+}
+$notification = Call-Api Post '/api/notifications' @{
+    companyId = $company.id
+    employeeId = $employee.id
+    eventId = $event.id
+    message = 'The supplier invoice was paid.'
+}
+$recipientQuery = "$companyQuery&employeeId=$($employee.id)"
+Call-Api Put "/api/notifications/$($notification.id)/read$recipientQuery" | Out-Null
+$notificationList = Invoke-WebRequest -Uri "$BaseUrl/api/notifications$recipientQuery"
+$notifications = ConvertFrom-Json -InputObject $notificationList.Content -NoEnumerate
+$read = $notifications | Where-Object id -eq $notification.id
+if ($read.status -ne 'READ' -or -not $read.readAt) { throw 'Notification acknowledgement was not saved' }
+Write-Output 'Supplier, Finance, Documents, Notifications, and Audit workflows passed.'

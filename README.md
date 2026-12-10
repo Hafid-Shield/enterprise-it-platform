@@ -64,3 +64,17 @@ New requests are pending. A different employee from the same company can review 
 
 - POST /api/purchase-orders with companyId, requestId, and supplierName creates one order from an approved request.
 - GET /api/purchase-orders?companyId={companyId} lists orders. The demo stores the supplier name on the order.
+
+## Supplier, Finance, Documents, Notifications, and Audit
+
+These APIs use the gateway on port 8080. Complete request examples are in `scripts/smoke-mvp.ps1`.
+
+| Service | Demo endpoints |
+|---|---|
+| Supplier | `POST /api/suppliers` registers a supplier company contact, and `GET /api/suppliers?companyId=...` lists them. `GET /api/suppliers/{id}/orders?companyId=...` lists the supplier’s orders. `POST /api/supplier-deliveries` records a status and expected date for an order belonging to that supplier, and `GET /api/supplier-deliveries?companyId=...` lists the updates. |
+| Finance | `POST /api/invoices` records an invoice for an existing order. List with `GET /api/invoices?companyId=...`, approve with `PUT /api/invoices/{id}/approval?companyId=...`, and record payment with `PUT /api/invoices/{id}/payment?companyId=...`. Payment only follows approval. |
+| Documents | `POST /api/documents` receives `companyId`, `filename`, and `contentBase64` (up to 1 MiB decoded). List metadata with `GET /api/documents?companyId=...`. Download the original bytes with `GET /api/documents/{id}/content?companyId=...`. |
+| Notifications | `POST /api/notifications` creates an in-app notification for one recipient. List with `GET /api/notifications?companyId=...&employeeId=...`. Mark it read with `PUT /api/notifications/{id}/read` and the same query parameters. |
+| Audit | `POST /api/audit-events` appends an actor, action, and resource to the audit log. List entries with `GET /api/audit-events?companyId=...`. |
+
+Payments are status records, not money transfers. Notification and audit records are submitted through the API in this version. A message broker, email delivery, and Keycloak enforcement are future work. Company and employee IDs are inputs for the demo, so use sample data only.
