@@ -31,8 +31,6 @@ Send these requests through the API Gateway on port 8080.
 2. Open http://localhost:8080/ after the services register with Eureka.
 3. Create a company and department, add an employee, and add a laptop. Select the employee and the laptop in their lists, then click **Assign**. Click **Return equipment** to make it available again.
 
-From PowerShell, run `./scripts/smoke-mvp.ps1` to check this workflow against the running stack. The script creates fresh demo records each time.
-
 ## Software access API
 
 Use the gateway on port 8080. An employee and reviewer must exist in the company.
@@ -67,7 +65,7 @@ New requests are pending. A different employee from the same company can review 
 
 ## Supplier, Finance, Documents, Notifications, and Audit
 
-These APIs use the gateway on port 8080. Complete request examples are in `scripts/smoke-mvp.ps1`.
+These APIs use the gateway on port 8080.
 
 | Service | Demo endpoints |
 |---|---|
