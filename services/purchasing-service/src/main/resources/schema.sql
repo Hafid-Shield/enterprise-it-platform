@@ -15,3 +15,16 @@ CREATE TABLE IF NOT EXISTS purchase_requests (
     )
 );
 CREATE INDEX IF NOT EXISTS purchase_requests_company_idx ON purchase_requests(company_id, requested_at DESC);
+
+CREATE UNIQUE INDEX IF NOT EXISTS purchase_requests_company_id_idx ON purchase_requests(company_id, id);
+
+CREATE TABLE IF NOT EXISTS purchase_orders (
+    id UUID PRIMARY KEY,
+    company_id UUID NOT NULL,
+    request_id UUID NOT NULL UNIQUE,
+    supplier_name VARCHAR(150) NOT NULL,
+    item_name VARCHAR(150) NOT NULL,
+    quantity INTEGER NOT NULL CHECK (quantity > 0),
+    created_at TIMESTAMPTZ NOT NULL,
+    FOREIGN KEY (company_id, request_id) REFERENCES purchase_requests(company_id, id)
+);
