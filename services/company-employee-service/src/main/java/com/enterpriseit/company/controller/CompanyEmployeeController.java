@@ -1,0 +1,59 @@
+package com.enterpriseit.company.controller;
+
+import com.enterpriseit.company.dto.CompanyEmployeeDtos.*;
+import com.enterpriseit.company.service.CompanyEmployeeService;
+import com.enterpriseit.company.service.RecordNotFoundException;
+import jakarta.validation.Valid;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api")
+class CompanyEmployeeController {
+    private final CompanyEmployeeService service;
+
+    CompanyEmployeeController(CompanyEmployeeService service) {
+        this.service = service;
+    }
+
+    @PostMapping("/companies")
+    @ResponseStatus(HttpStatus.CREATED)
+    Created createCompany(@Valid @RequestBody Name request) {
+        return service.createCompany(request);
+    }
+
+    @PostMapping("/companies/{companyId}/departments")
+    @ResponseStatus(HttpStatus.CREATED)
+    Created createDepartment(@PathVariable UUID companyId, @Valid @RequestBody Name request) {
+        return service.createDepartment(companyId, request);
+    }
+
+    @PostMapping("/employees")
+    @ResponseStatus(HttpStatus.CREATED)
+    Created createEmployee(@Valid @RequestBody NewEmployee request) {
+        return service.createEmployee(request);
+    }
+
+    @GetMapping("/employees")
+    List<EmployeeView> listEmployees(@RequestParam UUID companyId) {
+        return service.listEmployees(companyId);
+    }
+
+    @GetMapping("/companies/{companyId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void verifyCompany(@PathVariable UUID companyId) {
+        service.verifyCompany(companyId);
+    }
+
+    @GetMapping("/companies/{companyId}/employees/{employeeId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void verifyEmployee(@PathVariable UUID companyId, @PathVariable UUID employeeId) {
+        service.verifyEmployee(companyId, employeeId);
+    }
+
+    @ExceptionHandler(RecordNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    void handleMissingRecord(RecordNotFoundException exception) {}
+}
