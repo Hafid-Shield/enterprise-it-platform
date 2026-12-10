@@ -7,10 +7,10 @@ import { Choice, Form, Values } from './model';
   template: `
     <form class="action-form" (submit)="submit($event)">
       @for (field of form().fields; track field.name) {
-        <label>
-          {{ field.label }}
+        <div class="field">
+          <label [for]="fieldId(field.name)">{{ field.label }}</label>
           @if (field.choices) {
-            <select [name]="field.name" [required]="field.required !== false" [disabled]="optionsLoading()">
+            <select [id]="fieldId(field.name)" [name]="field.name" [required]="field.required !== false" [disabled]="optionsLoading()">
               <option value="">Select {{ field.label.toLowerCase() }}</option>
               @for (option of choices()[field.name] ?? []; track option.value) {
                 <option [value]="option.value">{{ option.label }}</option>
@@ -20,14 +20,14 @@ import { Choice, Form, Values } from './model';
               <small>No options available yet.</small>
             }
           } @else if (field.type === 'textarea') {
-            <textarea [name]="field.name" rows="3" [required]="field.required !== false"
+            <textarea [id]="fieldId(field.name)" [name]="field.name" rows="3" [required]="field.required !== false"
                       [attr.maxlength]="field.maxLength ?? null"></textarea>
           } @else {
-            <input [name]="field.name" [type]="field.type ?? 'text'" [required]="field.required !== false"
+            <input [id]="fieldId(field.name)" [name]="field.name" [type]="field.type ?? 'text'" [required]="field.required !== false"
                    [attr.min]="field.min ?? null" [attr.step]="field.step ?? null"
                    [attr.maxlength]="field.maxLength ?? null" [placeholder]="field.placeholder ?? ''">
           }
-        </label>
+        </div>
       }
       @if (optionsError()) { <p class="alert" role="alert">{{ optionsError() }}</p> }
       <div class="actions"><button class="primary" [disabled]="busy() || optionsLoading() || !!optionsError()"
@@ -37,6 +37,8 @@ import { Choice, Form, Values } from './model';
   `,
 })
 export class ActionFormComponent {
+  private static nextId = 0;
+  private readonly id = ++ActionFormComponent.nextId;
   private readonly gateway = inject(Gateway);
   readonly form = input.required<Form>();
   readonly version = input(0);
@@ -64,6 +66,10 @@ export class ActionFormComponent {
         if (active) this.optionsError.set(errorMessage(error));
       }).finally(() => { if (active) this.optionsLoading.set(false); });
     });
+  }
+
+  protected fieldId(name: string): string {
+    return 'form-' + this.id + '-' + name;
   }
 
   protected async submit(event: Event): Promise<void> {
