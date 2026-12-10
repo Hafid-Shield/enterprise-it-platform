@@ -24,9 +24,9 @@ If the reviewer row still says **PENDING**, the rejection was not saved. Read th
 | Username | Where to go | Try this |
 |---|---|---|
 | `alpha-admin` | All ten workspaces | Assign an open support ticket, approve a different person's software request, or assign a spare asset. |
-| `alpha-hr` | Company & employees | Add a department, then add a person to that department. The employee profile does not create a Keycloak password. |
+| `alpha-hr` | Company & employees | Add a department, then add a person to that department. The employee profile does not create a Keycloak password. To put a staff member on the assignment picker, select Eligible technician when creating their profile and provision their technician login in Keycloak. |
 | `alpha-employee` | Software access, IT support, Purchasing, Notifications | Submit your own requests and read your own inbox. |
-| `alpha-technician` | IT support and Equipment | Resolve **Demo laptop fan is noisy**, which is already assigned to you. Only the assigned technician can record its repair. |
+| `alpha-technician` | IT support | Resolve **Demo laptop fan is noisy**, which is already assigned to you. Only the assigned technician can record its repair. |
 | `alpha-purchasing` | Purchasing and Suppliers | Decide an employee’s request, create an order after approval, then record a delivery update. |
 | `alpha-finance` | Finance | Approve **DEMO-INV-101**, then mark it paid. |
 | `alpha-auditor` | Audit and Documents | Read Alpha's audit log and download the sample attachment. |

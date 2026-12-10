@@ -5,9 +5,13 @@ import com.enterpriseit.support.dto.SupportTicketDtos.*;
 import com.enterpriseit.support.repository.SupportTicketRepository;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.net.http.HttpClient;
+import java.time.Duration;
+import java.util.HashMap;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.HttpClientErrorException;
@@ -23,7 +27,10 @@ public class SupportTicketService {
     public SupportTicketService(SupportTicketRepository records, RestClient.Builder builder,
                          @Value("${company-service.url}") String companyUrl) {
         this.records = records;
-        this.company = builder.baseUrl(companyUrl).build();
+        var client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
+        var requestFactory = new JdkClientHttpRequestFactory(client);
+        requestFactory.setReadTimeout(Duration.ofSeconds(5));
+        this.company = builder.baseUrl(companyUrl).requestFactory(requestFactory).build();
     }
 
     @Transactional
@@ -66,6 +73,31 @@ public class SupportTicketService {
         ticket.resolve(input.note().strip(), now());
     }
 
+    public List<View> assigned(UUID companyId, UUID technicianId) {
+        var contacts = new HashMap<UUID, ReporterContact>();
+        return records.findAllByCompanyIdAndTechnicianIdOrderByCreatedAtDescIdAsc(companyId, technicianId)
+                .stream()
+                .map(ticket -> view(ticket, contacts.computeIfAbsent(ticket.getReporterId(),
+                        reporterId -> reporterContact(companyId, reporterId))))
+                .toList();
+    }
+
+    private ReporterContact reporterContact(UUID companyId, UUID reporterId) {
+        try {
+            ReporterContact contact = company.get()
+                    .uri("/api/companies/{companyId}/support-reporters/{employeeId}", companyId, reporterId)
+                    .retrieve().body(ReporterContact.class);
+            if (contact != null) {
+                return contact;
+            }
+        } catch (RestClientException unavailable) {
+            // Keep the ticket visible using its existing reporter ID.
+        }
+        return new ReporterContact(null, null);
+    }
+
+    private record ReporterContact(String fullName, String departmentName) {}
+
     private SupportTicket locked(UUID companyId, UUID id) {
         return records.findByCompanyIdAndId(companyId, id).orElseThrow(SupportTicketService::conflict);
     }
@@ -90,6 +122,12 @@ public class SupportTicketService {
     }
 
     private static View view(SupportTicket item) {
-        return new View(item.getId(), item.getReporterId(), item.getTitle(), item.getDescription(), item.getStatus(), item.getCreatedAt(), item.getTechnicianId(), item.getAssignedAt(), item.getRepairNote(), item.getResolvedAt());
+        return view(item, new ReporterContact(null, null));
+    }
+
+    private static View view(SupportTicket item, ReporterContact contact) {
+        return new View(item.getId(), item.getReporterId(), item.getTitle(), item.getDescription(),
+                item.getStatus(), item.getCreatedAt(), item.getTechnicianId(), item.getAssignedAt(),
+                item.getRepairNote(), item.getResolvedAt(), contact.fullName(), contact.departmentName());
     }
 }

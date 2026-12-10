@@ -63,7 +63,7 @@ export interface Screen {
 export const staff: readonly Role[] = ['company-admin', 'hr', 'technician', 'employee', 'purchasing', 'finance', 'auditor'];
 export const admins: readonly Role[] = ['company-admin'];
 export const people: readonly Role[] = ['company-admin', 'hr'];
-export const equipment: readonly Role[] = ['company-admin', 'technician'];
+export const equipment: readonly Role[] = ['company-admin'];
 export const purchasing: readonly Role[] = ['company-admin', 'purchasing'];
 export const finance: readonly Role[] = ['company-admin', 'finance'];
 export const audit: readonly Role[] = ['company-admin', 'auditor'];

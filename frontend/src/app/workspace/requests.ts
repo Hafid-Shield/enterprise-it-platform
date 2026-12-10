@@ -1,4 +1,4 @@
-import { admins, bodyScope, column, date, equipment, integer, listTable, purchasing, companyList,
+import { admins, bodyScope, column, date, integer, listTable, purchasing, companyList,
   Row, Screen, show, staff, update, uuid, value } from './model';
 
 const decisions = (route: string, roles: typeof admins) => (['APPROVED', 'REJECTED'] as const).map(outcome => ({
@@ -42,7 +42,7 @@ export const requestScreens: readonly Screen[] = [
         } },
       listTable('tickets', 'Support tickets', '/api/support-tickets',
         [column('title', 'Problem'), column('description', 'Description'), column('status', 'Status'),
-          column('repairNote', 'Repair note')], equipment, [
+          column('repairNote', 'Repair note')], admins, [
           { label: 'Assign technician', roles: admins, when: row => row['status'] === 'OPEN', form: row => ({
             submitLabel: 'Assign technician',
             fields: [{ name: 'technicianId', label: 'Technician', choices: async api => (await api.read<Row[]>('/api/companies/' + api.signedIn().companyId + '/technicians'))
@@ -53,7 +53,16 @@ export const requestScreens: readonly Screen[] = [
               return 'Technician assigned.';
             },
           }) },
-          { label: 'Record repair', roles: equipment,
+        ]),
+      { kind: 'table', id: 'assigned-tickets', title: 'My assigned tickets', roles: ['technician'],
+        columns: [column('title', 'Problem'), column('description', 'Description'),
+          column('reporter', 'Reported by'), column('departmentName', 'Department'),
+          column('status', 'Status'), column('repairNote', 'Repair note')],
+        load: async api => (await api.read<Row[]>('/api/support-tickets/assigned',
+          api.scope({employeeId: api.signedIn().employeeId})))
+          .map(ticket => ({ ...ticket, reporter: ticket['reporterName'] ?? ticket['reporterId'] })),
+        actions: [
+          { label: 'Record repair', roles: ['technician'],
             when: (row, session) => row['status'] === 'ASSIGNED' && row['technicianId'] === session.employeeId,
             form: row => ({
               submitLabel: 'Resolve ticket', fields: [{ name: 'note', label: 'Repair performed', type: 'textarea', maxLength: 2000 }],
@@ -62,8 +71,9 @@ export const requestScreens: readonly Screen[] = [
                   { technicianId: api.signedIn().employeeId, note: value(input, 'note') }, api.scope());
                 return 'Repair recorded.';
               },
-            }) },
-        ]),
+            }) }
+        ],
+      },
     ],
   },
   {

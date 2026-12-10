@@ -14,6 +14,7 @@ public final class CompanyEmployeeDtos {
                               @NotBlank @Size(max = 150) String fullName,
                               @NotBlank @Size(max = 150) String jobTitle, boolean supportTechnician) {}
     public record TechnicianView(UUID id, String fullName) {}
+    public record ReporterContact(String fullName, String departmentName) {}
     public record DepartmentView(UUID id, String name) {}
     public record EmployeeView(UUID id, UUID departmentId, String fullName, String jobTitle) {}
 }

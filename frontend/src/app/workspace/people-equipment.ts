@@ -7,7 +7,7 @@ const departments = (id: string) => '/api/companies/' + encodeURIComponent(id) +
 export const peopleEquipment: readonly Screen[] = [
   {
     id: 'people', title: 'Company & employees', description: 'Set up departments and manage your company’s employee directory.',
-    roles: ['company-admin', 'hr', 'technician'],
+    roles: people,
     panels: [
       { kind: 'form', id: 'department', title: 'Add a department', submitLabel: 'Add department', roles: people,
         fields: [{ name: 'name', label: 'Department name', maxLength: 150 }],

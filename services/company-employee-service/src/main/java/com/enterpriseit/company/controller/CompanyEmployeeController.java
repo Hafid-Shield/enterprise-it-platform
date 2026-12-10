@@ -63,6 +63,11 @@ class CompanyEmployeeController {
         service.verifyTechnician(companyId, employeeId);
     }
 
+    @GetMapping("/companies/{companyId}/support-reporters/{employeeId}")
+    ReporterContact supportReporter(@PathVariable UUID companyId, @PathVariable UUID employeeId) {
+        return service.supportReporter(companyId, employeeId);
+    }
+
     @GetMapping("/companies/{companyId}/employees/{employeeId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void verifyEmployee(@PathVariable UUID companyId, @PathVariable UUID employeeId) {

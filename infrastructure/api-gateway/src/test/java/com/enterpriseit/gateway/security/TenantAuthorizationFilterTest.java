@@ -98,6 +98,20 @@ class TenantAuthorizationFilterTest {
                 .build(), "employee", HttpStatus.FORBIDDEN);
     }
 
+    @Test
+    void technicianAccessIsLimitedToTheirOwnAssignedTickets() {
+        assertForwarded(MockServerHttpRequest.get("/api/support-tickets/assigned?companyId=" + ALPHA
+                + "&employeeId=" + EMPLOYEE).build(), "technician");
+        assertBlocked(MockServerHttpRequest.get("/api/support-tickets/assigned?companyId=" + ALPHA
+                + "&employeeId=" + OTHER).build(), "technician", HttpStatus.FORBIDDEN);
+        assertBlocked(MockServerHttpRequest.get("/api/employees?companyId=" + ALPHA).build(),
+                "technician", HttpStatus.FORBIDDEN);
+        assertBlocked(MockServerHttpRequest.get("/api/support-tickets?companyId=" + ALPHA).build(),
+                "technician", HttpStatus.FORBIDDEN);
+        assertBlocked(MockServerHttpRequest.get("/api/companies/" + ALPHA + "/support-reporters/" + OTHER).build(),
+                "technician", HttpStatus.FORBIDDEN);
+    }
+
     private MockServerHttpRequest report(String companyId, String actorId) {
         return MockServerHttpRequest.post("/api/support-tickets").contentType(MediaType.APPLICATION_JSON)
                 .body("{\"companyId\":\"" + companyId + "\",\"reporterId\":\"" + actorId + "\"}");

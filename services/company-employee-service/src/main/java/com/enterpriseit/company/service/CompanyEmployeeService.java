@@ -78,6 +78,14 @@ public class CompanyEmployeeService {
         }
     }
 
+    public ReporterContact supportReporter(UUID companyId, UUID employeeId) {
+        Employee employee = employees.findByCompanyIdAndId(companyId, employeeId)
+                .orElseThrow(() -> new RecordNotFoundException("Employee not found in this company"));
+        String department = departments.findById(new DepartmentId(companyId, employee.getDepartmentId()))
+                .map(Department::getName).orElse(null);
+        return new ReporterContact(employee.getFullName(), department);
+    }
+
     public void verifyCompany(UUID companyId) {
         if (!companies.existsById(companyId)) {
             throw new RecordNotFoundException("Company not found");

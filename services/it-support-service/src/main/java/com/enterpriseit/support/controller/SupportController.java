@@ -30,6 +30,11 @@ class SupportController {
         return service.list(companyId);
     }
 
+    @GetMapping("/assigned")
+    List<View> assigned(@RequestParam UUID companyId, @RequestParam UUID employeeId) {
+        return service.assigned(companyId, employeeId);
+    }
+
     @PutMapping("/{id}/assignment")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void assign(@PathVariable UUID id, @RequestParam UUID companyId, @Valid @RequestBody Assignment input) {
