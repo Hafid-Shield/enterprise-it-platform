@@ -15,6 +15,8 @@ Run `docker compose down` to stop the services.
 
 ## Sign in and try it
 
+For preloaded sample data and a walkthrough for every role, see [the demo guide](DEMO_GUIDE.md).
+
 Start the stack with the command above. Open http://localhost:8080/ and select **Sign in with Keycloak**. Use one of the local demo accounts below. All demo accounts use the password `EnterpriseDemo!42`.
 
 | Account | Company | Permission examples |
