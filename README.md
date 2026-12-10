@@ -24,7 +24,7 @@ Start the stack with the command above. Open http://localhost:8080/ and select *
 | alpha-admin | Alpha IT | Manage departments, employees, and equipment. Assign support and review software requests. |
 | alpha-hr | Alpha IT | Manage departments and employees. |
 | alpha-employee | Alpha IT | Report a problem, request software or a purchase, and see their own inbox. |
-| alpha-technician | Alpha IT | Manage equipment, view support tickets, and record their own assigned repairs. |
+| alpha-technician | Alpha IT | View assigned tickets with reporter and department details, and record their own assigned repairs. |
 | alpha-purchasing | Alpha IT | Review purchase requests, create orders, and manage suppliers. |
 | alpha-finance | Alpha IT | Review invoices and record payment. |
 | alpha-auditor | Alpha IT | Read company audit entries. |
@@ -50,11 +50,12 @@ The decision records who reviewed the request and when. The reviewing user must 
 Use the gateway on port 8080 with demo employees.
 
 - POST /api/support-tickets with companyId, reporterId, title, and description.
-- GET /api/support-tickets?companyId={companyId} to see tickets and their status.
+- GET /api/support-tickets?companyId={companyId} to see the company queue as an admin.
+- GET /api/support-tickets/assigned?companyId={companyId}&employeeId={employeeId} to see the signed-in technician's assigned tickets.
 - PUT /api/support-tickets/{id}/assignment?companyId={companyId} with technicianId.
 - PUT /api/support-tickets/{id}/repair?companyId={companyId} with technicianId and note.
 
-A ticket goes from OPEN to ASSIGNED to RESOLVED. The repair must identify the assigned technician. The gateway checks that the reporter or repairing technician ID matches the signed-in user.
+A ticket goes from OPEN to ASSIGNED to RESOLVED. Assignments require an eligible company technician, and the repair must identify the signed-in technician assigned to that ticket. The gateway checks that the reporter or repairing technician ID matches the signed-in user.
 
 ## Purchasing API
 
