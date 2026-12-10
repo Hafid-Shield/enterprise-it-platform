@@ -42,3 +42,14 @@ Use the gateway on port 8080. An employee and reviewer must exist in the company
 - PUT /api/software-requests/{id}/decision?companyId={companyId} with reviewerId and outcome (APPROVED or REJECTED).
 
 The decision records who reviewed the request and when. Use demo accounts until login and reviewer permissions are wired in.
+
+## IT Support API
+
+Use the gateway on port 8080 with demo employees.
+
+- POST /api/support-tickets with companyId, reporterId, title, and description.
+- GET /api/support-tickets?companyId={companyId} to see tickets and their status.
+- PUT /api/support-tickets/{id}/assignment?companyId={companyId} with technicianId.
+- PUT /api/support-tickets/{id}/repair?companyId={companyId} with technicianId and note.
+
+A ticket goes from OPEN to ASSIGNED to RESOLVED. The repair must identify the assigned technician. The demo takes employee IDs from the request until login and role checks are added.

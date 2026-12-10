@@ -17,6 +17,7 @@ do {
         Call-Api Get "/api/employees?companyId=$([guid]::Empty)" | Out-Null
         Call-Api Get "/api/equipment?companyId=$([guid]::Empty)" | Out-Null
         Call-Api Get "/api/software-requests?companyId=$([guid]::Empty)" | Out-Null
+        Call-Api Get "/api/support-tickets?companyId=$([guid]::Empty)" | Out-Null
         break
     } catch {
         if ((Get-Date) -ge $deadline) { throw }
@@ -95,3 +96,36 @@ if ($approved.status -ne 'APPROVED' -or $approved.decidedBy -ne $reviewer.id -or
     throw 'Software request decisions were not saved'
 }
 Write-Output 'Software requests, approval, rejection, and self-approval protection passed.'
+
+$ticket = Call-Api Post '/api/support-tickets' @{
+    companyId = $company.id
+    reporterId = $employee.id
+    title = 'Laptop will not start'
+    description = 'The power light flashes and the laptop shuts down.'
+}
+$open = Call-Api Get "/api/support-tickets?companyId=$($company.id)" | Where-Object id -eq $ticket.id
+if ($open.status -ne 'OPEN' -or $open.reporterId -ne $employee.id) {
+    throw 'Support ticket was not opened for the reporting employee'
+}
+$ticketPath = "/api/support-tickets/$($ticket.id)"
+$companyQuery = "?companyId=$($company.id)"
+Call-Api Put "$ticketPath/assignment$companyQuery" @{ technicianId = $reviewer.id } | Out-Null
+$assigned = Call-Api Get "/api/support-tickets$companyQuery" | Where-Object id -eq $ticket.id
+if ($assigned.status -ne 'ASSIGNED' -or $assigned.technicianId -ne $reviewer.id -or -not $assigned.assignedAt) {
+    throw 'Technician assignment was not saved'
+}
+$unassigned = Invoke-WebRequest -Uri "$BaseUrl$ticketPath/repair$companyQuery" -Method Put -ContentType 'application/json' -SkipHttpErrorCheck -Body (
+    @{ technicianId = $employee.id; note = 'Incorrect technician' } | ConvertTo-Json
+)
+if ($unassigned.StatusCode -ne 409) { throw 'A different employee must not record the repair' }
+Call-Api Put "$ticketPath/repair$companyQuery" @{ technicianId = $reviewer.id; note = 'Replaced the power adapter.' } | Out-Null
+$resolved = Call-Api Get "/api/support-tickets$companyQuery" | Where-Object id -eq $ticket.id
+if ($resolved.status -ne 'RESOLVED' -or $resolved.repairNote -ne 'Replaced the power adapter.' -or -not $resolved.resolvedAt) {
+    throw 'The completed repair was not saved'
+}
+$otherResponse = Invoke-WebRequest -Uri "$BaseUrl/api/support-tickets?companyId=$($other.id)"
+$otherTickets = ConvertFrom-Json -InputObject $otherResponse.Content -NoEnumerate
+if ($otherTickets -isnot [array] -or $otherTickets.Count -ne 0) {
+    throw 'Expected an empty ticket list for the other company'
+}
+Write-Output 'Support ticket reporting, technician assignment, repair, and company filtering passed.'
