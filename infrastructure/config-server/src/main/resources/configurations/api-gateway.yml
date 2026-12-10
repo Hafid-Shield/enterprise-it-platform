@@ -10,6 +10,9 @@ spring:
     gateway:
       server:
         webflux:
+          default-filters:
+            - RemoveRequestHeader=Cookie
+            - RemoveRequestHeader=Authorization
           routes:
             - id: company-employee
               uri: lb://company-employee-service

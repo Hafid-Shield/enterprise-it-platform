@@ -35,8 +35,9 @@ final class TenantAuthorizationFilter implements WebFilter {
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {
         var request = exchange.getRequest();
-        String path = request.getURI().getPath();
-        if (path == null || !(path.equals("/api") || path.startsWith("/api/"))) {
+        String rawPath = request.getURI().getRawPath();
+        if (java.util.Set.of("/", "/index.html", "/workspace.js", "/session",
+                "/oauth2/authorization/keycloak", "/login/oauth2/code/keycloak", "/logout").contains(rawPath)) {
             return chain.filter(exchange);
         }
         return exchange.getPrincipal().ofType(Authentication.class)
@@ -45,7 +46,7 @@ final class TenantAuthorizationFilter implements WebFilter {
                     var rule = TenantPolicy.authorize(request.getMethod(), request.getURI().getRawPath(),
                             request.getQueryParams(), identity);
                     if (rule == null) {
-                        return Mono.justOrEmpty(new CheckedRequest(null, HttpStatus.FORBIDDEN));
+                        return Mono.just(new CheckedRequest(null, HttpStatus.FORBIDDEN));
                     }
                     if (!rule.checksBody()) {
                         return Mono.just(new CheckedRequest(exchange, null));
