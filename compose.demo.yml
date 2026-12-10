@@ -1,0 +1,46 @@
+services:
+  equipment-service:
+    environment:
+      SPRING_SQL_INIT_DATA_LOCATIONS: file:/demo-data.sql
+    volumes:
+      - ./demo/data/equipment.sql:/demo-data.sql:ro
+  software-access-service:
+    environment:
+      SPRING_SQL_INIT_DATA_LOCATIONS: file:/demo-data.sql
+    volumes:
+      - ./demo/data/software-access.sql:/demo-data.sql:ro
+  it-support-service:
+    environment:
+      SPRING_SQL_INIT_DATA_LOCATIONS: file:/demo-data.sql
+    volumes:
+      - ./demo/data/it-support.sql:/demo-data.sql:ro
+  purchasing-service:
+    environment:
+      SPRING_SQL_INIT_DATA_LOCATIONS: file:/demo-data.sql
+    volumes:
+      - ./demo/data/purchasing.sql:/demo-data.sql:ro
+  supplier-service:
+    environment:
+      SPRING_SQL_INIT_DATA_LOCATIONS: file:/demo-data.sql
+    volumes:
+      - ./demo/data/supplier.sql:/demo-data.sql:ro
+  finance-service:
+    environment:
+      SPRING_SQL_INIT_DATA_LOCATIONS: file:/demo-data.sql
+    volumes:
+      - ./demo/data/finance.sql:/demo-data.sql:ro
+  document-service:
+    environment:
+      SPRING_SQL_INIT_DATA_LOCATIONS: file:/demo-data.sql
+    volumes:
+      - ./demo/data/document.sql:/demo-data.sql:ro
+  notification-service:
+    environment:
+      SPRING_SQL_INIT_DATA_LOCATIONS: file:/demo-data.sql
+    volumes:
+      - ./demo/data/notification.sql:/demo-data.sql:ro
+  audit-service:
+    environment:
+      SPRING_SQL_INIT_DATA_LOCATIONS: file:/demo-data.sql
+    volumes:
+      - ./demo/data/audit.sql:/demo-data.sql:ro

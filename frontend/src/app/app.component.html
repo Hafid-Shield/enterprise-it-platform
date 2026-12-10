@@ -10,6 +10,12 @@
                   (click)="select(screen)">{{ screen.title }}</button>
         }
       </nav>
+      <details class="role-help">
+        <summary>What can I do?</summary>
+        @for (role of session.roles; track role) {
+          @if (roleHelp[role]) { <p>{{ roleHelp[role] }}</p> }
+        }
+      </details>
       <div class="account">
         <strong>{{ session.username }}</strong>
         <span>{{ session.roles.join(', ') }}</span>

@@ -30,6 +30,7 @@ public class PurchaseRequestService {
         this.company = builder.baseUrl(companyUrl).build();
     }
 
+
     @Transactional
     public View create(NewRequest input) {
         verifyEmployee(input.companyId(), input.employeeId());
@@ -41,6 +42,7 @@ public class PurchaseRequestService {
         return records.findAllByCompanyIdOrderByRequestedAtDescIdAsc(companyId).stream()
                 .map(PurchaseRequestService::view).toList();
     }
+
 
     @Transactional
     public void decide(UUID id, UUID companyId, Decision input) {
@@ -55,6 +57,11 @@ public class PurchaseRequestService {
         String decision = input.outcome() == Outcome.APPROVED ? "approved" : "rejected";
         String message = "Your purchase request for " + request.getItemName() + " was " + decision + ".";
         pending.save(new DecisionNotification(request.getId(), companyId, request.getEmployeeId(), message, decidedAt));
+    }
+
+    public List<View> mine(UUID companyId, UUID employeeId) {
+        return records.findAllByCompanyIdAndEmployeeIdOrderByRequestedAtDescIdAsc(companyId, employeeId)
+                .stream().map(PurchaseRequestService::view).toList();
     }
 
     private void verifyEmployee(UUID companyId, UUID employeeId) {

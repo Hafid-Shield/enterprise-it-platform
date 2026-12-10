@@ -27,14 +27,28 @@ export class WorkspaceComponent {
       this.version();
       const panels = this.panels().filter(panel => panel.kind === 'table');
       let active = true;
-      onCleanup(() => { active = false; });
+      const timers: ReturnType<typeof setInterval>[] = [];
+      onCleanup(() => {
+        active = false;
+        timers.forEach(timer => clearInterval(timer));
+      });
       this.tables.set(Object.fromEntries(panels.map(panel => [panel.id, { rows: [], error: '', loading: true }])));
       for (const panel of panels) {
-        void panel.load(this.gateway).then(rows => {
-          if (active) this.setTable(panel.id, { rows, error: '', loading: false });
-        }).catch(error => {
-          if (active) this.setTable(panel.id, { rows: [], error: errorMessage(error), loading: false });
-        });
+        let reading = false;
+        const load = async (initial: boolean) => {
+          if (reading || !active) return;
+          reading = true;
+          try {
+            const rows = await panel.load(this.gateway);
+            if (active) this.setTable(panel.id, { rows, error: '', loading: false });
+          } catch (error) {
+            if (active && initial) this.setTable(panel.id, { rows: [], error: errorMessage(error), loading: false });
+          } finally {
+            reading = false;
+          }
+        };
+        void load(true);
+        if (panel.pollMs) timers.push(setInterval(() => void load(false), panel.pollMs));
       }
     });
   }

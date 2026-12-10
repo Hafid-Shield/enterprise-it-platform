@@ -56,3 +56,5 @@ th, td { padding: .55rem .65rem; border-bottom: 1px solid #e4ebf1; vertical-alig
 th { color: #456076; white-space: nowrap; }
 td.status { color: #07695f; font-weight: 650; }
 .alert { color: #8b201a; margin: .4rem 0; }
+.role-help summary { cursor: pointer; font-weight: 650; }
+.role-help p { margin-top: .65rem; color: #ccdae3; font-size: .88rem; }

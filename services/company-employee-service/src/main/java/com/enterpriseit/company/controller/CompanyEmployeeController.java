@@ -52,6 +52,22 @@ class CompanyEmployeeController {
         service.verifyCompany(companyId);
     }
 
+    @GetMapping("/companies/{companyId}/technicians")
+    List<TechnicianView> listTechnicians(@PathVariable UUID companyId) {
+        return service.listTechnicians(companyId);
+    }
+
+    @GetMapping("/companies/{companyId}/technicians/{employeeId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void verifyTechnician(@PathVariable UUID companyId, @PathVariable UUID employeeId) {
+        service.verifyTechnician(companyId, employeeId);
+    }
+
+    @GetMapping("/companies/{companyId}/support-reporters/{employeeId}")
+    ReporterContact supportReporter(@PathVariable UUID companyId, @PathVariable UUID employeeId) {
+        return service.supportReporter(companyId, employeeId);
+    }
+
     @GetMapping("/companies/{companyId}/employees/{employeeId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void verifyEmployee(@PathVariable UUID companyId, @PathVariable UUID employeeId) {

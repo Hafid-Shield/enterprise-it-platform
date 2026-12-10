@@ -13,5 +13,5 @@ public final class SupportTicketDtos {
     public record Created(UUID id) {}
     public record Assignment(@NotNull UUID technicianId) {}
     public record Repair(@NotNull UUID technicianId, @NotBlank @Size(max = 2000) String note) {}
-    public record View(UUID id, UUID reporterId, String title, String description, String status, OffsetDateTime createdAt, UUID technicianId, OffsetDateTime assignedAt, String repairNote, OffsetDateTime resolvedAt) {}
+    public record View(UUID id, UUID reporterId, String title, String description, String status, OffsetDateTime createdAt, UUID technicianId, OffsetDateTime assignedAt, String repairNote, OffsetDateTime resolvedAt, String reporterName, String departmentName) {}
 }

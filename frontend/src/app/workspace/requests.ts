@@ -1,12 +1,12 @@
-import { admins, bodyScope, column, date, equipment, integer, listTable, purchasing, options, companyList,
-  Screen, show, staff, update, uuid, value } from './model';
+import { admins, bodyScope, column, date, integer, listTable, purchasing, companyList,
+  Row, Screen, show, staff, update, uuid, value } from './model';
 
 const decisions = (route: string, roles: typeof admins) => (['APPROVED', 'REJECTED'] as const).map(outcome => ({
   label: outcome === 'APPROVED' ? 'Approve' : 'Reject',
   roles,
   when: (row: Record<string, unknown>, session: { employeeId: string }) =>
     row['status'] === 'PENDING' && row['employeeId'] !== session.employeeId,
-  run: update('PUT', row => route + '/' + uuid(row) + '/decision', 'Decision recorded.',
+  run: update('PUT', row => route + '/' + uuid(row) + '/decision', "Request " + outcome.toLowerCase() + ".",
     api => ({ reviewerId: api.signedIn().employeeId, outcome })),
 }));
 
@@ -42,17 +42,27 @@ export const requestScreens: readonly Screen[] = [
         } },
       listTable('tickets', 'Support tickets', '/api/support-tickets',
         [column('title', 'Problem'), column('description', 'Description'), column('status', 'Status'),
-          column('repairNote', 'Repair note')], equipment, [
+          column('repairNote', 'Repair note')], admins, [
           { label: 'Assign technician', roles: admins, when: row => row['status'] === 'OPEN', form: row => ({
             submitLabel: 'Assign technician',
-            fields: [{ name: 'technicianId', label: 'Technician', choices: options('/api/employees', employee => show(employee['fullName'])) }],
+            fields: [{ name: 'technicianId', label: 'Technician', choices: async api => (await api.read<Row[]>('/api/companies/' + api.signedIn().companyId + '/technicians'))
+              .map(technician => ({value: uuid(technician), label: show(technician['fullName'])})) }],
             submit: async (api, input) => {
               await api.send('PUT', '/api/support-tickets/' + uuid(row) + '/assignment',
                 { technicianId: value(input, 'technicianId') }, api.scope());
               return 'Technician assigned.';
             },
           }) },
-          { label: 'Record repair', roles: equipment,
+        ]),
+      { kind: 'table', id: 'assigned-tickets', title: 'My assigned tickets', roles: ['technician'],
+        columns: [column('title', 'Problem'), column('description', 'Description'),
+          column('reporter', 'Reported by'), column('departmentName', 'Department'),
+          column('status', 'Status'), column('repairNote', 'Repair note')],
+        load: async api => (await api.read<Row[]>('/api/support-tickets/assigned',
+          api.scope({employeeId: api.signedIn().employeeId})))
+          .map(ticket => ({ ...ticket, reporter: ticket['reporterName'] ?? ticket['reporterId'] })),
+        actions: [
+          { label: 'Record repair', roles: ['technician'],
             when: (row, session) => row['status'] === 'ASSIGNED' && row['technicianId'] === session.employeeId,
             form: row => ({
               submitLabel: 'Resolve ticket', fields: [{ name: 'note', label: 'Repair performed', type: 'textarea', maxLength: 2000 }],
@@ -61,8 +71,9 @@ export const requestScreens: readonly Screen[] = [
                   { technicianId: api.signedIn().employeeId, note: value(input, 'note') }, api.scope());
                 return 'Repair recorded.';
               },
-            }) },
-        ]),
+            }) }
+        ],
+      },
     ],
   },
   {
@@ -79,6 +90,10 @@ export const requestScreens: readonly Screen[] = [
           }));
           return 'Purchase request submitted.';
         } },
+      { kind: 'table', id: 'my-purchases', title: 'My purchase requests',
+        columns: [column('itemName', 'Item'), column('quantity', 'Quantity'), column('status', 'Status'),
+          date('requestedAt', 'Requested'), date('decidedAt', 'Decided')],
+        load: api => api.read('/api/purchase-requests/mine', api.scope({ employeeId: api.signedIn().employeeId })) },
       listTable('purchases', 'Purchase requests', '/api/purchase-requests',
         [column('itemName', 'Item'), column('quantity', 'Quantity'), column('reason', 'Reason'),
           column('status', 'Status'), date('requestedAt', 'Requested')], purchasing,

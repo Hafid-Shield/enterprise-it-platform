@@ -49,7 +49,7 @@ public class CompanyEmployeeService {
         }
         UUID id = UUID.randomUUID();
         employees.save(new Employee(id, request.companyId(), request.departmentId(),
-                request.fullName().strip(), request.jobTitle().strip()));
+                request.fullName().strip(), request.jobTitle().strip(), request.supportTechnician()));
         return new Created(id);
     }
 
@@ -65,6 +65,25 @@ public class CompanyEmployeeService {
                 .map(employee -> new EmployeeView(employee.getId(), employee.getDepartmentId(),
                         employee.getFullName(), employee.getJobTitle()))
                 .toList();
+    }
+
+    public List<TechnicianView> listTechnicians(UUID companyId) {
+        return employees.findAllByCompanyIdAndSupportTechnicianTrueOrderByFullNameAscIdAsc(companyId).stream()
+                .map(employee -> new TechnicianView(employee.getId(), employee.getFullName())).toList();
+    }
+
+    public void verifyTechnician(UUID companyId, UUID employeeId) {
+        if (!employees.existsByCompanyIdAndIdAndSupportTechnicianTrue(companyId, employeeId)) {
+            throw new RecordNotFoundException("Technician not found in this company");
+        }
+    }
+
+    public ReporterContact supportReporter(UUID companyId, UUID employeeId) {
+        Employee employee = employees.findByCompanyIdAndId(companyId, employeeId)
+                .orElseThrow(() -> new RecordNotFoundException("Employee not found in this company"));
+        String department = departments.findById(new DepartmentId(companyId, employee.getDepartmentId()))
+                .map(Department::getName).orElse(null);
+        return new ReporterContact(employee.getFullName(), department);
     }
 
     public void verifyCompany(UUID companyId) {

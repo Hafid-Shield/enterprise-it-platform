@@ -20,3 +20,5 @@ CREATE TABLE IF NOT EXISTS employees (
 );
 
 CREATE INDEX IF NOT EXISTS employees_company_idx ON employees(company_id);
+
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS support_technician BOOLEAN NOT NULL DEFAULT FALSE;

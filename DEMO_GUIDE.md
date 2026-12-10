@@ -1,0 +1,50 @@
+# Try Enterprise IT with sample data
+
+Use the demo on [http://localhost:8080](http://localhost:8080/). The password for every account below is `EnterpriseDemo!42`. Use **Sign out** before switching accounts. The labels **Alpha IT** and **Beta IT** are separate fictional companies.
+
+For a fresh run, start Docker Desktop, open a terminal in the Enterprise IT repository, and run:
+
+```powershell
+docker compose -f docker-compose.yml -f compose.demo.yml up --build -d
+```
+
+Wait for Keycloak and the services to finish starting. The optional Compose file loads sample rows without overwriting existing records. Restarting does not reset sample records you have already changed. To repeat a decision, create a new request.
+
+## First test: does a new rejection reach the employee?
+
+1. Sign in as **alpha-employee**. Open **Purchasing → Request a purchase**. Enter `USB-C hub test`, quantity `1`, and a short reason. Click **Submit request**. **My purchase requests** should show that exact item as **PENDING**.
+2. Sign out. Sign in as **alpha-purchasing** or **alpha-admin**. In **Purchasing → Purchase requests**, find **USB-C hub test**. Click **Reject** and wait for **REJECTED** in that row. The decision buttons disappear after a decision.
+3. Sign out. Sign back in as **alpha-employee**. **My purchase requests** should show **REJECTED** and the time it was decided. Open **Notifications** and wait a few seconds. Look for **Your purchase request for USB-C hub test was rejected.** Use **Mark read** to check that the inbox records you read it.
+4. Repeat with a different name and click **Approve** instead. Expect **APPROVED** and an approval notification. An approval does not create an order until someone clicks **Create order**.
+
+If the reviewer row still says **PENDING**, the rejection was not saved. Read the error shown on that page before checking the inbox. If it says **REJECTED**, check that the employee username matches the requester and look at the notification message, not only the timestamp.
+
+## Who does what?
+
+| Username | Where to go | Try this |
+|---|---|---|
+| `alpha-admin` | All ten workspaces | Assign an open support ticket, approve a different person's software request, or assign a spare asset. |
+| `alpha-hr` | Company & employees | Add a department, then add a person to that department. The employee profile does not create a Keycloak password. To put a staff member on the assignment picker, select Eligible technician when creating their profile and provision their technician login in Keycloak. |
+| `alpha-employee` | Software access, IT support, Purchasing, Notifications | Submit your own requests and read your own inbox. |
+| `alpha-technician` | IT support | Resolve **Demo laptop fan is noisy**, which is already assigned to you. Only the assigned technician can record its repair. |
+| `alpha-purchasing` | Purchasing and Suppliers | Decide an employee’s request, create an order after approval, then record a delivery update. |
+| `alpha-finance` | Finance | Approve **DEMO-INV-101**, then mark it paid. |
+| `alpha-auditor` | Audit and Documents | Read Alpha's audit log and download the sample attachment. |
+| `beta-admin` | Same tools as Alpha's admin, for Beta only | Check that you see **BETA-DEMO-01** and never **ALPHA-DEMO-01**. |
+
+## One test for each workspace
+
+| Workspace | Account | Action and expected result |
+|---|---|---|
+| Company & employees | `alpha-hr` | Add **Demo Facilities**, then add a fictional employee using the department picker. The employee appears in the directory. |
+| Equipment | `alpha-admin` | Assign **ALPHA-DEMO-02** to **alpha-employee**, open **History**, then return it. The asset is available, and history records both actions. |
+| Software access | `alpha-admin` | Approve the preloaded **Demo IntelliJ IDEA** request or a new request from the employee. Its status becomes **APPROVED**. |
+| IT support | `alpha-admin`, then `alpha-technician` | Assign **Demo monitor stays dark** to **alpha-technician**. As that technician, choose **Record repair**, enter a note, and resolve it. |
+| Purchasing | `alpha-purchasing` | Approve a pending request and choose **Create order** with **Demo North Office**. A second order for the same request should be refused. |
+| Suppliers | `alpha-purchasing` | Find **Demo North Office** and choose **View orders**. Record a delivery update for the dock order. |
+| Finance | `alpha-finance` | Approve **DEMO-INV-101**, then select **Mark paid**. Its status becomes **PAID**. Before approval, the pay action should not be available. |
+| Documents | `alpha-auditor` | Download **demo-dock-invoice.txt**. As admin, upload a small sample file and download it again. |
+| Notifications | `alpha-employee` | Follow the rejection test above, then mark the message read. |
+| Audit | `alpha-auditor` | Find the seeded purchase approval and equipment assignment. Audit is read-only in the browser. The demo does not automatically log every action. |
+
+The demo records payment status without transferring money. Purchase decisions generate in-app notifications. Email and automatic audit collection are separate, unfinished features.

@@ -26,6 +26,7 @@ import org.springframework.security.web.server.SecurityWebFilterChain;
 import org.springframework.security.web.server.authentication.HttpStatusServerEntryPoint;
 import org.springframework.security.web.server.authentication.RedirectServerAuthenticationSuccessHandler;
 import org.springframework.security.web.server.context.NoOpServerSecurityContextRepository;
+import org.springframework.security.web.server.csrf.WebSessionServerCsrfTokenRepository;
 import org.springframework.security.web.server.util.matcher.AndServerWebExchangeMatcher;
 import org.springframework.security.web.server.util.matcher.ServerWebExchangeMatcher;
 import org.springframework.security.web.server.util.matcher.ServerWebExchangeMatchers;
@@ -90,13 +91,19 @@ class GatewaySecurity {
                                    ObjectMapper mapper) {
         var logout = new OidcClientInitiatedServerLogoutSuccessHandler(clients);
         logout.setPostLogoutRedirectUri("{baseUrl}/");
-        return http.authorizeExchange(exchanges -> exchanges
+        var csrfTokens = new WebSessionServerCsrfTokenRepository();
+        var redirect = new RedirectServerAuthenticationSuccessHandler("/");
+        return http.csrf(csrf -> csrf.csrfTokenRepository(csrfTokens))
+                .authorizeExchange(exchanges -> exchanges
                         .pathMatchers("/", "/index.html", "/ui/*", "/oauth2/authorization/keycloak",
                                 "/login/oauth2/code/keycloak").permitAll()
                         .anyExchange().authenticated())
                 .exceptionHandling(errors -> errors.authenticationEntryPoint(new HttpStatusServerEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .oauth2Login(login -> login.clientRegistrationRepository(clients)
-                        .authenticationSuccessHandler(new RedirectServerAuthenticationSuccessHandler("/")))
+                        .authenticationSuccessHandler((exchange, authentication) ->
+                                csrfTokens.generateToken(exchange.getExchange())
+                                        .flatMap(token -> csrfTokens.saveToken(exchange.getExchange(), token))
+                                        .then(redirect.onAuthenticationSuccess(exchange, authentication))))
                 .logout(config -> config.logoutSuccessHandler(logout))
                 .addFilterAfter(new TenantAuthorizationFilter(mapper), SecurityWebFiltersOrder.AUTHORIZATION)
                 .build();
