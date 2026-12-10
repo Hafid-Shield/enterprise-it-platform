@@ -39,3 +39,7 @@ spring:
               uri: lb://finance-service
               predicates:
                 - Path=/api/invoices,/api/invoices/**
+            - id: document
+              uri: lb://document-service
+              predicates:
+                - Path=/api/documents,/api/documents/**

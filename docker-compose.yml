@@ -250,6 +250,37 @@ services:
       finance-db:
         condition: service_healthy
 
+  document-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: document
+      POSTGRES_USER: document_app
+      POSTGRES_PASSWORD: ${DOCUMENT_DB_PASSWORD:-local-document-dev}
+    volumes:
+      - document-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "document_app", "-d", "document"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  document-service:
+    build:
+      context: ./services/document-service
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      COMPANY_SERVICE_URL: http://company-employee-service:8081
+      DOCUMENT_DB_URL: jdbc:postgresql://document-db:5432/document
+      DOCUMENT_DB_USER: document_app
+      DOCUMENT_DB_PASSWORD: ${DOCUMENT_DB_PASSWORD:-local-document-dev}
+    depends_on:
+      config-server:
+        condition: service_healthy
+      discovery-service:
+        condition: service_started
+      document-db:
+        condition: service_healthy
+
 volumes:
   equipment-data:
   software-data:
@@ -257,4 +288,5 @@ volumes:
   purchasing-data:
   supplier-data:
   finance-data:
+  document-data:
   company-data:
