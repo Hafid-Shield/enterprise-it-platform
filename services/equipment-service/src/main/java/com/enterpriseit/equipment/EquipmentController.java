@@ -85,6 +85,22 @@ class EquipmentController {
                 """, companyId, id);
     }
 
+    @GetMapping("/{id}/history")
+    List<EquipmentEvent> history(@PathVariable UUID id, @RequestParam UUID companyId) {
+        if (db.sql("SELECT id FROM equipment WHERE company_id = ? AND id = ?")
+                .params(companyId, id).query(UUID.class).optional().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Equipment not found");
+        }
+        return db.sql("""
+                SELECT event.employee_id AS employeeId, event.action, event.occurred_at AS occurredAt
+                FROM equipment_events event JOIN equipment item ON item.id = event.equipment_id
+                WHERE item.company_id = ? AND item.id = ?
+                ORDER BY event.sequence_id DESC
+                """).params(companyId, id).query(EquipmentEvent.class).list();
+    }
+
+    record EquipmentEvent(UUID employeeId, String action, java.time.OffsetDateTime occurredAt) {}
+
     private void update(String sql, Object... parameters) {
         if (db.sql(sql).params(parameters).update() == 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Equipment unavailable for this operation");
