@@ -97,20 +97,26 @@ if ($approved.status -ne 'APPROVED' -or $approved.decidedBy -ne $reviewer.id -or
 }
 Write-Output 'Software requests, approval, rejection, and self-approval protection passed.'
 
+function Find-SupportTicket($CompanyId, $TicketId) {
+    $response = Invoke-WebRequest -Uri "$BaseUrl/api/support-tickets?companyId=$CompanyId"
+    $tickets = ConvertFrom-Json -InputObject $response.Content -NoEnumerate
+    $tickets | Where-Object id -eq $TicketId
+}
+
 $ticket = Call-Api Post '/api/support-tickets' @{
     companyId = $company.id
     reporterId = $employee.id
     title = 'Laptop will not start'
     description = 'The power light flashes and the laptop shuts down.'
 }
-$open = Call-Api Get "/api/support-tickets?companyId=$($company.id)" | Where-Object id -eq $ticket.id
+$open = Find-SupportTicket $company.id $ticket.id
 if ($open.status -ne 'OPEN' -or $open.reporterId -ne $employee.id) {
     throw 'Support ticket was not opened for the reporting employee'
 }
 $ticketPath = "/api/support-tickets/$($ticket.id)"
 $companyQuery = "?companyId=$($company.id)"
 Call-Api Put "$ticketPath/assignment$companyQuery" @{ technicianId = $reviewer.id } | Out-Null
-$assigned = Call-Api Get "/api/support-tickets$companyQuery" | Where-Object id -eq $ticket.id
+$assigned = Find-SupportTicket $company.id $ticket.id
 if ($assigned.status -ne 'ASSIGNED' -or $assigned.technicianId -ne $reviewer.id -or -not $assigned.assignedAt) {
     throw 'Technician assignment was not saved'
 }
@@ -119,7 +125,7 @@ $unassigned = Invoke-WebRequest -Uri "$BaseUrl$ticketPath/repair$companyQuery" -
 )
 if ($unassigned.StatusCode -ne 409) { throw 'A different employee must not record the repair' }
 Call-Api Put "$ticketPath/repair$companyQuery" @{ technicianId = $reviewer.id; note = 'Replaced the power adapter.' } | Out-Null
-$resolved = Call-Api Get "/api/support-tickets$companyQuery" | Where-Object id -eq $ticket.id
+$resolved = Find-SupportTicket $company.id $ticket.id
 if ($resolved.status -ne 'RESOLVED' -or $resolved.repairNote -ne 'Replaced the power adapter.' -or -not $resolved.resolvedAt) {
     throw 'The completed repair was not saved'
 }
