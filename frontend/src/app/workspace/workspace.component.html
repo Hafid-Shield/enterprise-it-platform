@@ -1,0 +1,56 @@
+<div class="workspace-toolbar">
+  <p role="status">{{ notice() }}</p>
+  <button class="secondary" type="button" [disabled]="busy()" (click)="reload()">Refresh</button>
+</div>
+@if (error()) { <p class="alert" role="alert">{{ error() }}</p> }
+@if (selected(); as action) {
+  <section class="panel action-panel" aria-label="Selected action">
+    <header><h2>{{ action.label }}</h2><button class="secondary" type="button" (click)="selected.set(null)">Cancel</button></header>
+    <it-action-form [form]="action.form" [version]="version()" (completed)="reload($event)" />
+  </section>
+}
+@if (details(); as detail) {
+  <section class="panel action-panel">
+    <header><h2>{{ detail.title }}</h2><button class="secondary" type="button" (click)="details.set(null)">Close</button></header>
+    @if (detail.rows.length) {
+      <div class="table-scroll"><table [attr.aria-label]="detail.title">
+        <thead><tr>@for (column of detail.columns; track column.key) { <th scope="col">{{ column.label }}</th> }</tr></thead>
+        <tbody>@for (row of detail.rows; track $index) { <tr>
+          @for (column of detail.columns; track column.key) { <td>{{ cell(column, row) }}</td> }
+        </tr> }</tbody>
+      </table></div>
+    } @else { <p class="muted">No records yet.</p> }
+  </section>
+}
+<div class="panels">
+  @for (panel of panels(); track panel.id) {
+    <section class="panel" [class.table-panel]="panel.kind === 'table'">
+      <h2>{{ panel.title }}</h2>
+      @if (panel.kind === 'form') {
+        <it-action-form [form]="panel" [version]="version()" (completed)="reload($event)" />
+      } @else if (tables()[panel.id]; as state) {
+        @if (state.loading) { <p class="muted" role="status">Loading…</p> }
+        @else if (state.error) { <p class="alert" role="alert">{{ state.error }}</p> }
+        @else if (!state.rows.length) { <p class="muted">No records yet.</p> }
+        @else {
+          <div class="table-scroll"><table [attr.aria-label]="panel.title">
+            <thead><tr>
+              @for (column of panel.columns; track column.key) { <th scope="col">{{ column.label }}</th> }
+              @if (panel.actions?.length) { <th scope="col">Actions</th> }
+            </tr></thead>
+            <tbody>@for (row of state.rows; track $index) { <tr>
+              @for (column of panel.columns; track column.key) { <td [class.status]="column.key === 'status'">{{ cell(column, row) }}</td> }
+              @if (panel.actions?.length) {
+                <td><div class="actions">
+                  @for (action of actionsFor(panel.actions ?? [], row); track action.label) {
+                    <button class="secondary" type="button" [disabled]="busy()" (click)="act(action, row)">{{ action.label }}</button>
+                  }
+                </div></td>
+              }
+            </tr> }</tbody>
+          </table></div>
+        }
+      }
+    </section>
+  }
+</div>

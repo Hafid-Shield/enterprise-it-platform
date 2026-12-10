@@ -1,0 +1,17 @@
+package com.enterpriseit.equipment.repository;
+
+import com.enterpriseit.equipment.dao.Equipment;
+import jakarta.persistence.LockModeType;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+
+public interface EquipmentRepository extends JpaRepository<Equipment, UUID> {
+    List<Equipment> findAllByCompanyIdOrderByAssetTagAsc(UUID companyId);
+    boolean existsByCompanyIdAndId(UUID companyId, UUID id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Equipment> findByCompanyIdAndId(UUID companyId, UUID id);
+}

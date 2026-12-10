@@ -19,3 +19,352 @@ services:
         condition: service_healthy
     ports:
       - "127.0.0.1:8761:8761"
+  api-gateway:
+    build:
+      context: .
+      dockerfile: infrastructure/api-gateway/Dockerfile
+    environment:
+      KEYCLOAK_BACKCHANNEL: http://keycloak:8080/realms/enterprise-it
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://discovery-service:8761/eureka/
+    depends_on:
+      config-server:
+        condition: service_healthy
+      discovery-service:
+        condition: service_started
+    ports:
+      - "127.0.0.1:8080:8080"
+  company-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: company_employee
+      POSTGRES_USER: company_app
+      POSTGRES_PASSWORD: ${COMPANY_DB_PASSWORD:-local-company-dev}
+    volumes:
+      - company-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "company_app", "-d", "company_employee"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  company-employee-service:
+    build:
+      context: ./services/company-employee-service
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      COMPANY_DB_URL: jdbc:postgresql://company-db:5432/company_employee
+      COMPANY_DB_USER: company_app
+      SPRING_SQL_INIT_DATA_LOCATIONS: classpath:demo-data.sql
+      COMPANY_DB_PASSWORD: ${COMPANY_DB_PASSWORD:-local-company-dev}
+    depends_on:
+      config-server:
+        condition: service_healthy
+      discovery-service:
+        condition: service_started
+      company-db:
+        condition: service_healthy
+
+  equipment-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: equipment
+      POSTGRES_USER: equipment_app
+      POSTGRES_PASSWORD: ${EQUIPMENT_DB_PASSWORD:-local-equipment-dev}
+    volumes:
+      - equipment-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "equipment_app", "-d", "equipment"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  equipment-service:
+    build:
+      context: ./services/equipment-service
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      COMPANY_SERVICE_URL: http://company-employee-service:8081
+      EQUIPMENT_DB_URL: jdbc:postgresql://equipment-db:5432/equipment
+      EQUIPMENT_DB_USER: equipment_app
+      EQUIPMENT_DB_PASSWORD: ${EQUIPMENT_DB_PASSWORD:-local-equipment-dev}
+    depends_on:
+      config-server:
+        condition: service_healthy
+      discovery-service:
+        condition: service_started
+      equipment-db:
+        condition: service_healthy
+
+  software-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: software
+      POSTGRES_USER: software_app
+      POSTGRES_PASSWORD: ${SOFTWARE_DB_PASSWORD:-local-software-dev}
+    volumes:
+      - software-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "software_app", "-d", "software"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  software-access-service:
+    build:
+      context: ./services/software-access-service
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      COMPANY_SERVICE_URL: http://company-employee-service:8081
+      SOFTWARE_DB_URL: jdbc:postgresql://software-db:5432/software
+      SOFTWARE_DB_USER: software_app
+      SOFTWARE_DB_PASSWORD: ${SOFTWARE_DB_PASSWORD:-local-software-dev}
+    depends_on:
+      config-server:
+        condition: service_healthy
+      discovery-service:
+        condition: service_started
+      software-db:
+        condition: service_healthy
+
+  support-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: support
+      POSTGRES_USER: support_app
+      POSTGRES_PASSWORD: ${SUPPORT_DB_PASSWORD:-local-support-dev}
+    volumes:
+      - support-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "support_app", "-d", "support"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  it-support-service:
+    build:
+      context: ./services/it-support-service
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      COMPANY_SERVICE_URL: http://company-employee-service:8081
+      SUPPORT_DB_URL: jdbc:postgresql://support-db:5432/support
+      SUPPORT_DB_USER: support_app
+      SUPPORT_DB_PASSWORD: ${SUPPORT_DB_PASSWORD:-local-support-dev}
+    depends_on:
+      config-server:
+        condition: service_healthy
+      discovery-service:
+        condition: service_started
+      support-db:
+        condition: service_healthy
+
+  purchasing-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: purchasing
+      POSTGRES_USER: purchasing_app
+      POSTGRES_PASSWORD: ${PURCHASING_DB_PASSWORD:-local-purchasing-dev}
+    volumes:
+      - purchasing-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "purchasing_app", "-d", "purchasing"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  purchasing-service:
+    build:
+      context: ./services/purchasing-service
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      COMPANY_SERVICE_URL: http://company-employee-service:8081
+      NOTIFICATION_SERVICE_URL: http://notification-service:8089
+      PURCHASING_DB_URL: jdbc:postgresql://purchasing-db:5432/purchasing
+      PURCHASING_DB_USER: purchasing_app
+      PURCHASING_DB_PASSWORD: ${PURCHASING_DB_PASSWORD:-local-purchasing-dev}
+    depends_on:
+      config-server:
+        condition: service_healthy
+      discovery-service:
+        condition: service_started
+      purchasing-db:
+        condition: service_healthy
+
+  supplier-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: supplier
+      POSTGRES_USER: supplier_app
+      POSTGRES_PASSWORD: ${SUPPLIER_DB_PASSWORD:-local-supplier-dev}
+    volumes:
+      - supplier-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "supplier_app", "-d", "supplier"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  supplier-service:
+    build:
+      context: ./services/supplier-service
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      COMPANY_SERVICE_URL: http://company-employee-service:8081
+      PURCHASING_SERVICE_URL: http://purchasing-service:8085
+      SUPPLIER_DB_URL: jdbc:postgresql://supplier-db:5432/supplier
+      SUPPLIER_DB_USER: supplier_app
+      SUPPLIER_DB_PASSWORD: ${SUPPLIER_DB_PASSWORD:-local-supplier-dev}
+    depends_on:
+      config-server:
+        condition: service_healthy
+      discovery-service:
+        condition: service_started
+      supplier-db:
+        condition: service_healthy
+
+  finance-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: finance
+      POSTGRES_USER: finance_app
+      POSTGRES_PASSWORD: ${FINANCE_DB_PASSWORD:-local-finance-dev}
+    volumes:
+      - finance-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "finance_app", "-d", "finance"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  finance-service:
+    build:
+      context: ./services/finance-service
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      COMPANY_SERVICE_URL: http://company-employee-service:8081
+      PURCHASING_SERVICE_URL: http://purchasing-service:8085
+      FINANCE_DB_URL: jdbc:postgresql://finance-db:5432/finance
+      FINANCE_DB_USER: finance_app
+      FINANCE_DB_PASSWORD: ${FINANCE_DB_PASSWORD:-local-finance-dev}
+    depends_on:
+      config-server:
+        condition: service_healthy
+      discovery-service:
+        condition: service_started
+      finance-db:
+        condition: service_healthy
+
+  document-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: document
+      POSTGRES_USER: document_app
+      POSTGRES_PASSWORD: ${DOCUMENT_DB_PASSWORD:-local-document-dev}
+    volumes:
+      - document-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "document_app", "-d", "document"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  document-service:
+    build:
+      context: ./services/document-service
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      COMPANY_SERVICE_URL: http://company-employee-service:8081
+      DOCUMENT_DB_URL: jdbc:postgresql://document-db:5432/document
+      DOCUMENT_DB_USER: document_app
+      DOCUMENT_DB_PASSWORD: ${DOCUMENT_DB_PASSWORD:-local-document-dev}
+    depends_on:
+      config-server:
+        condition: service_healthy
+      discovery-service:
+        condition: service_started
+      document-db:
+        condition: service_healthy
+
+  notification-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: notification
+      POSTGRES_USER: notification_app
+      POSTGRES_PASSWORD: ${NOTIFICATION_DB_PASSWORD:-local-notification-dev}
+    volumes:
+      - notification-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "notification_app", "-d", "notification"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  notification-service:
+    build:
+      context: ./services/notification-service
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      COMPANY_SERVICE_URL: http://company-employee-service:8081
+      NOTIFICATION_DB_URL: jdbc:postgresql://notification-db:5432/notification
+      NOTIFICATION_DB_USER: notification_app
+      NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:-local-notification-dev}
+    depends_on:
+      config-server:
+        condition: service_healthy
+      discovery-service:
+        condition: service_started
+      notification-db:
+        condition: service_healthy
+
+  audit-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: audit
+      POSTGRES_USER: audit_app
+      POSTGRES_PASSWORD: ${AUDIT_DB_PASSWORD:-local-audit-dev}
+    volumes:
+      - audit-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "audit_app", "-d", "audit"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  audit-service:
+    build:
+      context: ./services/audit-service
+    environment:
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      COMPANY_SERVICE_URL: http://company-employee-service:8081
+      AUDIT_DB_URL: jdbc:postgresql://audit-db:5432/audit
+      AUDIT_DB_USER: audit_app
+      AUDIT_DB_PASSWORD: ${AUDIT_DB_PASSWORD:-local-audit-dev}
+    depends_on:
+      config-server:
+        condition: service_healthy
+      discovery-service:
+        condition: service_started
+      audit-db:
+        condition: service_healthy
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: ["start-dev", "--import-realm", "--hostname=http://localhost:8180"]
+    ports:
+      - "127.0.0.1:8180:8080"
+    volumes:
+      - keycloak-data:/opt/keycloak/data
+      - ./infrastructure/keycloak/enterprise-it-realm.json:/opt/keycloak/data/import/enterprise-it-realm.json:ro
+
+volumes:
+  keycloak-data:
+  equipment-data:
+  software-data:
+  support-data:
+  purchasing-data:
+  supplier-data:
+  finance-data:
+  document-data:
+  notification-data:
+  audit-data:
+  company-data:

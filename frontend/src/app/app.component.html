@@ -1,0 +1,38 @@
+@if (loading()) {
+  <p class="splash" role="status">Opening Enterprise IT…</p>
+} @else if (gateway.session(); as session) {
+  <div class="layout">
+    <aside class="rail">
+      <a class="brand" href="/">Enterprise IT</a>
+      <nav aria-label="Workspaces">
+        @for (screen of screens(); track screen.id) {
+          <button type="button" [attr.aria-current]="active()?.id === screen.id ? 'page' : null"
+                  (click)="select(screen)">{{ screen.title }}</button>
+        }
+      </nav>
+      <div class="account">
+        <strong>{{ session.username }}</strong>
+        <span>{{ session.roles.join(', ') }}</span>
+        <button type="button" (click)="gateway.logout()">Sign out</button>
+      </div>
+    </aside>
+    <main id="main" class="workspace">
+      @if (active(); as screen) {
+        <header class="page-heading"><h1>{{ screen.title }}</h1><p>{{ screen.description }}</p></header>
+        @for (current of [screen]; track current.id) { <it-workspace [screen]="current" /> }
+      } @else {
+        <header class="page-heading"><h1>Your workspace</h1><p>No workspaces are available for this account.</p></header>
+      }
+    </main>
+  </div>
+} @else {
+  <main class="login">
+    <div class="login-card">
+      <span class="brand">Enterprise IT</span>
+      <h1>Company workspace</h1>
+      <p>Sign in to access your company’s IT tools.</p>
+      @if (error()) { <p role="alert">{{ error() }}</p> }
+      <a class="primary" href="/oauth2/authorization/keycloak">Sign in with Keycloak</a>
+    </div>
+  </main>
+}

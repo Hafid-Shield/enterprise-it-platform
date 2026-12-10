@@ -1,0 +1,14 @@
+server:
+  port: 8081
+spring:
+  datasource:
+    url: ${COMPANY_DB_URL}
+    username: ${COMPANY_DB_USER}
+    password: ${COMPANY_DB_PASSWORD}
+  sql:
+    init:
+      mode: always
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
