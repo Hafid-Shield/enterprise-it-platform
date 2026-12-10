@@ -16,6 +16,7 @@ do {
     try {
         Call-Api Get "/api/employees?companyId=$([guid]::Empty)" | Out-Null
         Call-Api Get "/api/equipment?companyId=$([guid]::Empty)" | Out-Null
+        Call-Api Get "/api/software-requests?companyId=$([guid]::Empty)" | Out-Null
         break
     } catch {
         if ((Get-Date) -ge $deadline) { throw }
@@ -56,3 +57,41 @@ if ($events.Count -ne 2 -or $events[0].action -ne 'RETURNED' -or $events[1].acti
     throw 'The equipment history did not record both actions for the employee'
 }
 Write-Output 'Company setup, equipment assignment, company filtering, and return passed.'
+
+$reviewer = Call-Api Post '/api/employees' @{
+    companyId = $company.id
+    departmentId = $department.id
+    fullName = 'Demo Reviewer'
+    jobTitle = 'IT Manager'
+}
+$first = Call-Api Post '/api/software-requests' @{
+    companyId = $company.id
+    employeeId = $employee.id
+    softwareName = 'IntelliJ IDEA'
+    reason = 'Java development'
+}
+$second = Call-Api Post '/api/software-requests' @{
+    companyId = $company.id
+    employeeId = $employee.id
+    softwareName = 'Other tool'
+    reason = 'Demo rejection'
+}
+if ($first.status -ne 'PENDING') { throw 'A new software request must be pending' }
+$decision = "/api/software-requests/$($first.id)/decision?companyId=$($company.id)"
+$self = Invoke-WebRequest -Uri "$BaseUrl$decision" -Method Put -ContentType 'application/json' -SkipHttpErrorCheck -Body (
+    @{ reviewerId = $employee.id; outcome = 'APPROVED' } | ConvertTo-Json
+)
+if ($self.StatusCode -ne 409) { throw 'Self-approval must be refused' }
+Call-Api Put $decision @{ reviewerId = $reviewer.id; outcome = 'APPROVED' } | Out-Null
+Call-Api Put "/api/software-requests/$($second.id)/decision?companyId=$($company.id)" @{
+    reviewerId = $reviewer.id
+    outcome = 'REJECTED'
+} | Out-Null
+$requests = Call-Api Get "/api/software-requests?companyId=$($company.id)"
+$approved = $requests | Where-Object id -eq $first.id
+$rejected = $requests | Where-Object id -eq $second.id
+if ($approved.status -ne 'APPROVED' -or $approved.decidedBy -ne $reviewer.id -or
+    $rejected.status -ne 'REJECTED' -or $rejected.decidedBy -ne $reviewer.id) {
+    throw 'Software request decisions were not saved'
+}
+Write-Output 'Software requests, approval, rejection, and self-approval protection passed.'

@@ -32,3 +32,13 @@ Send these requests through the API Gateway on port 8080.
 3. Create a company and department, add an employee, and add a laptop. Select the employee and the laptop in their lists, then click **Assign**. Click **Return equipment** to make it available again.
 
 From PowerShell, run `./scripts/smoke-mvp.ps1` to check this workflow against the running stack. The script creates fresh demo records each time.
+
+## Software access API
+
+Use the gateway on port 8080. An employee and reviewer must exist in the company.
+
+- POST /api/software-requests with companyId, employeeId, softwareName, and reason.
+- GET /api/software-requests?companyId={companyId} to view requests and their status.
+- PUT /api/software-requests/{id}/decision?companyId={companyId} with reviewerId and outcome (APPROVED or REJECTED).
+
+The decision records who reviewed the request and when. Use demo accounts until login and reviewer permissions are wired in.
