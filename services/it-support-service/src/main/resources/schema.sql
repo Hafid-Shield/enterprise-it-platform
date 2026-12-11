@@ -17,3 +17,13 @@ CREATE TABLE IF NOT EXISTS support_tickets (
     )
 );
 CREATE INDEX IF NOT EXISTS support_tickets_company_idx ON support_tickets(company_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS support_repair_notifications (
+    id UUID PRIMARY KEY REFERENCES support_tickets(id),
+    company_id UUID NOT NULL,
+    employee_id UUID NOT NULL,
+    message VARCHAR(500) NOT NULL,
+    next_attempt_at TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX IF NOT EXISTS support_repair_notifications_due_idx
+    ON support_repair_notifications(next_attempt_at, id);

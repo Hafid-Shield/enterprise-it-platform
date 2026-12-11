@@ -32,6 +32,12 @@ public class NotificationService {
         }
     }
 
+    @Transactional
+    public void receive(Create event) {
+        directory.requireEmployee(event.companyId(), event.employeeId());
+        records.insertIfAbsent(UUID.randomUUID(), event.companyId(), event.employeeId(), event.eventId(), event.message().strip());
+    }
+
     public List<View> list(UUID companyId, UUID employeeId) {
         return records.findAllByCompanyIdAndEmployeeIdOrderByCreatedAtDescIdAsc(companyId, employeeId).stream().map(NotificationService::view).toList();
     }

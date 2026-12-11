@@ -1,6 +1,22 @@
 server:
   port: 8089
 spring:
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:enterprise_it}
+    password: ${RABBITMQ_PASSWORD:enterprise-local}
+    connection-timeout: 3s
+    listener:
+      simple:
+        prefetch: 10
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-attempts: 5
+          initial-interval: 2s
+          max-interval: 15s
+          multiplier: 2
   datasource:
     url: ${NOTIFICATION_DB_URL}
     username: ${NOTIFICATION_DB_USER}

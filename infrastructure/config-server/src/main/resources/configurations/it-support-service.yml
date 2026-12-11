@@ -1,6 +1,16 @@
 server:
   port: 8084
 spring:
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:enterprise_it}
+    password: ${RABBITMQ_PASSWORD:enterprise-local}
+    connection-timeout: 3s
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
   datasource:
     url: ${SUPPORT_DB_URL}
     username: ${SUPPORT_DB_USER}

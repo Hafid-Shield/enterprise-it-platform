@@ -31,7 +31,4 @@ public class DecisionNotification {
     public UUID getEmployeeId() { return employeeId; }
     public String getMessage() { return message; }
 
-    public void retryAt(OffsetDateTime nextAttemptAt) {
-        this.nextAttemptAt = nextAttemptAt;
-    }
 }
