@@ -1,7 +1,9 @@
 package com.enterpriseit.support.service;
 
+import com.enterpriseit.support.dao.RepairNotification;
 import com.enterpriseit.support.dao.SupportTicket;
 import com.enterpriseit.support.dto.SupportTicketDtos.*;
+import com.enterpriseit.support.repository.RepairNotificationRepository;
 import com.enterpriseit.support.repository.SupportTicketRepository;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -22,11 +24,14 @@ import org.springframework.web.client.RestClientException;
 @Transactional(readOnly = true)
 public class SupportTicketService {
     private final SupportTicketRepository records;
+    private final RepairNotificationRepository pendingNotifications;
     private final RestClient company;
 
-    public SupportTicketService(SupportTicketRepository records, RestClient.Builder builder,
+    public SupportTicketService(SupportTicketRepository records, RepairNotificationRepository pendingNotifications,
+                                RestClient.Builder builder,
                          @Value("${company-service.url}") String companyUrl) {
         this.records = records;
+        this.pendingNotifications = pendingNotifications;
         var client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
         var requestFactory = new JdkClientHttpRequestFactory(client);
         requestFactory.setReadTimeout(Duration.ofSeconds(5));
@@ -70,7 +75,11 @@ public class SupportTicketService {
         if (!"ASSIGNED".equals(ticket.getStatus()) || !input.technicianId().equals(ticket.getTechnicianId())) {
             throw conflict();
         }
-        ticket.resolve(input.note().strip(), now());
+        OffsetDateTime resolvedAt = now();
+        ticket.resolve(input.note().strip(), resolvedAt);
+        String message = "Your support ticket “" + ticket.getTitle() + "” was resolved.";
+        pendingNotifications.save(new RepairNotification(
+                ticket.getId(), ticket.getCompanyId(), ticket.getReporterId(), message, resolvedAt));
     }
 
     public List<View> assigned(UUID companyId, UUID technicianId) {

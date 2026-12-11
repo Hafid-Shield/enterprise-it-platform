@@ -1,4 +1,18 @@
 services:
+  rabbitmq:
+    image: rabbitmq:4.2
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-enterprise_it}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-enterprise-local}
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "bash", "-c", "true > /dev/tcp/127.0.0.1/5672"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
   config-server:
     build:
       context: ./infrastructure/config-server
@@ -150,6 +164,9 @@ services:
     build:
       context: ./services/it-support-service
     environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: ${RABBITMQ_USER:-enterprise_it}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-enterprise-local}
       CONFIG_SERVER_URL: http://config-server:8888
       EUREKA_URL: http://discovery-service:8761/eureka/
       EUREKA_INSTANCE_HOSTNAME: it-support-service
@@ -159,6 +176,8 @@ services:
       SUPPORT_DB_USER: support_app
       SUPPORT_DB_PASSWORD: ${SUPPORT_DB_PASSWORD:-local-support-dev}
     depends_on:
+      rabbitmq:
+        condition: service_healthy
       config-server:
         condition: service_healthy
       discovery-service:
@@ -183,16 +202,20 @@ services:
     build:
       context: ./services/purchasing-service
     environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: ${RABBITMQ_USER:-enterprise_it}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-enterprise-local}
       CONFIG_SERVER_URL: http://config-server:8888
       EUREKA_URL: http://discovery-service:8761/eureka/
       EUREKA_INSTANCE_HOSTNAME: purchasing-service
       EUREKA_INSTANCE_INSTANCEID: purchasing-service
       COMPANY_SERVICE_URL: http://company-employee-service:8081
-      NOTIFICATION_SERVICE_URL: http://notification-service:8089
       PURCHASING_DB_URL: jdbc:postgresql://purchasing-db:5432/purchasing
       PURCHASING_DB_USER: purchasing_app
       PURCHASING_DB_PASSWORD: ${PURCHASING_DB_PASSWORD:-local-purchasing-dev}
     depends_on:
+      rabbitmq:
+        condition: service_healthy
       config-server:
         condition: service_healthy
       discovery-service:
@@ -318,6 +341,9 @@ services:
     build:
       context: ./services/notification-service
     environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: ${RABBITMQ_USER:-enterprise_it}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-enterprise-local}
       CONFIG_SERVER_URL: http://config-server:8888
       EUREKA_URL: http://discovery-service:8761/eureka/
       EUREKA_INSTANCE_HOSTNAME: notification-service
@@ -327,6 +353,8 @@ services:
       NOTIFICATION_DB_USER: notification_app
       NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:-local-notification-dev}
     depends_on:
+      rabbitmq:
+        condition: service_healthy
       config-server:
         condition: service_healthy
       discovery-service:
@@ -377,6 +405,7 @@ services:
       - ./infrastructure/keycloak/enterprise-it-realm.json:/opt/keycloak/data/import/enterprise-it-realm.json:ro
 
 volumes:
+  rabbitmq-data:
   keycloak-data:
   equipment-data:
   software-data:
