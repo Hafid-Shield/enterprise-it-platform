@@ -24,6 +24,11 @@ services:
       timeout: 3s
       retries: 20
   discovery-service:
+    healthcheck:
+      test: ["CMD","bash","-ec","exec 3<>/dev/tcp/127.0.0.1/8761; printf 'GET /eureka/apps HTTP/1.0\\r\\nHost: localhost\\r\\nAccept: application/json\\r\\n\\r\\n' >&3; read -r status <&3; [[ $$status == *\" 200 \"* ]]"]
+      interval: 10s
+      timeout: 5s
+      retries: 36
     build:
       context: ./infrastructure/discovery-service
     environment:
@@ -34,6 +39,11 @@ services:
     ports:
       - "127.0.0.1:8761:8761"
   api-gateway:
+    healthcheck:
+      test: ["CMD","bash","-ec","exec 3<>/dev/tcp/127.0.0.1/8080; printf 'GET / HTTP/1.0\\r\\nHost: localhost\\r\\nAccept: text/html\\r\\n\\r\\n' >&3; read -r status <&3; [[ $$status == *\" 200 \"* ]]"]
+      interval: 10s
+      timeout: 5s
+      retries: 36
     build:
       context: .
       dockerfile: infrastructure/api-gateway/Dockerfile
@@ -45,7 +55,29 @@ services:
       config-server:
         condition: service_healthy
       discovery-service:
-        condition: service_started
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      company-employee-service:
+        condition: service_healthy
+      equipment-service:
+        condition: service_healthy
+      software-access-service:
+        condition: service_healthy
+      it-support-service:
+        condition: service_healthy
+      purchasing-service:
+        condition: service_healthy
+      supplier-service:
+        condition: service_healthy
+      finance-service:
+        condition: service_healthy
+      document-service:
+        condition: service_healthy
+      notification-service:
+        condition: service_healthy
+      audit-service:
+        condition: service_healthy
     ports:
       - "127.0.0.1:8080:8080"
   company-db:
@@ -62,6 +94,11 @@ services:
       timeout: 3s
       retries: 10
   company-employee-service:
+    healthcheck:
+      test: ["CMD","bash","-ec","exec 3<>/dev/tcp/127.0.0.1/8081; printf 'GET /api/employees?companyId=00000000-0000-0000-0000-000000000000 HTTP/1.0\\r\\nHost: localhost\\r\\nAccept: application/json\\r\\n\\r\\n' >&3; read -r status <&3; [[ $$status == *\" 200 \"* ]]"]
+      interval: 10s
+      timeout: 5s
+      retries: 36
     build:
       context: ./services/company-employee-service
     environment:
@@ -77,7 +114,7 @@ services:
       config-server:
         condition: service_healthy
       discovery-service:
-        condition: service_started
+        condition: service_healthy
       company-db:
         condition: service_healthy
 
@@ -95,6 +132,11 @@ services:
       timeout: 3s
       retries: 10
   equipment-service:
+    healthcheck:
+      test: ["CMD","bash","-ec","exec 3<>/dev/tcp/127.0.0.1/8082; printf 'GET /api/equipment?companyId=00000000-0000-0000-0000-000000000000 HTTP/1.0\\r\\nHost: localhost\\r\\nAccept: application/json\\r\\n\\r\\n' >&3; read -r status <&3; [[ $$status == *\" 200 \"* ]]"]
+      interval: 10s
+      timeout: 5s
+      retries: 36
     build:
       context: ./services/equipment-service
     environment:
@@ -110,7 +152,7 @@ services:
       config-server:
         condition: service_healthy
       discovery-service:
-        condition: service_started
+        condition: service_healthy
       equipment-db:
         condition: service_healthy
 
@@ -128,6 +170,11 @@ services:
       timeout: 3s
       retries: 10
   software-access-service:
+    healthcheck:
+      test: ["CMD","bash","-ec","exec 3<>/dev/tcp/127.0.0.1/8083; printf 'GET /api/software-requests?companyId=00000000-0000-0000-0000-000000000000 HTTP/1.0\\r\\nHost: localhost\\r\\nAccept: application/json\\r\\n\\r\\n' >&3; read -r status <&3; [[ $$status == *\" 200 \"* ]]"]
+      interval: 10s
+      timeout: 5s
+      retries: 36
     build:
       context: ./services/software-access-service
     environment:
@@ -143,7 +190,7 @@ services:
       config-server:
         condition: service_healthy
       discovery-service:
-        condition: service_started
+        condition: service_healthy
       software-db:
         condition: service_healthy
 
@@ -161,6 +208,11 @@ services:
       timeout: 3s
       retries: 10
   it-support-service:
+    healthcheck:
+      test: ["CMD","bash","-ec","exec 3<>/dev/tcp/127.0.0.1/8084; printf 'GET /api/support-tickets?companyId=00000000-0000-0000-0000-000000000000 HTTP/1.0\\r\\nHost: localhost\\r\\nAccept: application/json\\r\\n\\r\\n' >&3; read -r status <&3; [[ $$status == *\" 200 \"* ]]"]
+      interval: 10s
+      timeout: 5s
+      retries: 36
     build:
       context: ./services/it-support-service
     environment:
@@ -181,7 +233,7 @@ services:
       config-server:
         condition: service_healthy
       discovery-service:
-        condition: service_started
+        condition: service_healthy
       support-db:
         condition: service_healthy
 
@@ -199,6 +251,11 @@ services:
       timeout: 3s
       retries: 10
   purchasing-service:
+    healthcheck:
+      test: ["CMD","bash","-ec","exec 3<>/dev/tcp/127.0.0.1/8085; printf 'GET /api/purchase-requests?companyId=00000000-0000-0000-0000-000000000000 HTTP/1.0\\r\\nHost: localhost\\r\\nAccept: application/json\\r\\n\\r\\n' >&3; read -r status <&3; [[ $$status == *\" 200 \"* ]]"]
+      interval: 10s
+      timeout: 5s
+      retries: 36
     build:
       context: ./services/purchasing-service
     environment:
@@ -219,7 +276,7 @@ services:
       config-server:
         condition: service_healthy
       discovery-service:
-        condition: service_started
+        condition: service_healthy
       purchasing-db:
         condition: service_healthy
 
@@ -237,6 +294,11 @@ services:
       timeout: 3s
       retries: 10
   supplier-service:
+    healthcheck:
+      test: ["CMD","bash","-ec","exec 3<>/dev/tcp/127.0.0.1/8086; printf 'GET /api/suppliers?companyId=00000000-0000-0000-0000-000000000000 HTTP/1.0\\r\\nHost: localhost\\r\\nAccept: application/json\\r\\n\\r\\n' >&3; read -r status <&3; [[ $$status == *\" 200 \"* ]]"]
+      interval: 10s
+      timeout: 5s
+      retries: 36
     build:
       context: ./services/supplier-service
     environment:
@@ -253,7 +315,7 @@ services:
       config-server:
         condition: service_healthy
       discovery-service:
-        condition: service_started
+        condition: service_healthy
       supplier-db:
         condition: service_healthy
 
@@ -271,6 +333,11 @@ services:
       timeout: 3s
       retries: 10
   finance-service:
+    healthcheck:
+      test: ["CMD","bash","-ec","exec 3<>/dev/tcp/127.0.0.1/8087; printf 'GET /api/invoices?companyId=00000000-0000-0000-0000-000000000000 HTTP/1.0\\r\\nHost: localhost\\r\\nAccept: application/json\\r\\n\\r\\n' >&3; read -r status <&3; [[ $$status == *\" 200 \"* ]]"]
+      interval: 10s
+      timeout: 5s
+      retries: 36
     build:
       context: ./services/finance-service
     environment:
@@ -287,7 +354,7 @@ services:
       config-server:
         condition: service_healthy
       discovery-service:
-        condition: service_started
+        condition: service_healthy
       finance-db:
         condition: service_healthy
 
@@ -305,6 +372,11 @@ services:
       timeout: 3s
       retries: 10
   document-service:
+    healthcheck:
+      test: ["CMD","bash","-ec","exec 3<>/dev/tcp/127.0.0.1/8088; printf 'GET /api/documents?companyId=00000000-0000-0000-0000-000000000000 HTTP/1.0\\r\\nHost: localhost\\r\\nAccept: application/json\\r\\n\\r\\n' >&3; read -r status <&3; [[ $$status == *\" 200 \"* ]]"]
+      interval: 10s
+      timeout: 5s
+      retries: 36
     build:
       context: ./services/document-service
     environment:
@@ -320,7 +392,7 @@ services:
       config-server:
         condition: service_healthy
       discovery-service:
-        condition: service_started
+        condition: service_healthy
       document-db:
         condition: service_healthy
 
@@ -338,6 +410,11 @@ services:
       timeout: 3s
       retries: 10
   notification-service:
+    healthcheck:
+      test: ["CMD","bash","-ec","exec 3<>/dev/tcp/127.0.0.1/8089; printf 'GET /api/notifications?companyId=00000000-0000-0000-0000-000000000000&employeeId=00000000-0000-0000-0000-000000000000 HTTP/1.0\\r\\nHost: localhost\\r\\nAccept: application/json\\r\\n\\r\\n' >&3; read -r status <&3; [[ $$status == *\" 200 \"* ]]"]
+      interval: 10s
+      timeout: 5s
+      retries: 36
     build:
       context: ./services/notification-service
     environment:
@@ -358,7 +435,7 @@ services:
       config-server:
         condition: service_healthy
       discovery-service:
-        condition: service_started
+        condition: service_healthy
       notification-db:
         condition: service_healthy
 
@@ -376,6 +453,11 @@ services:
       timeout: 3s
       retries: 10
   audit-service:
+    healthcheck:
+      test: ["CMD","bash","-ec","exec 3<>/dev/tcp/127.0.0.1/8090; printf 'GET /api/audit-events?companyId=00000000-0000-0000-0000-000000000000 HTTP/1.0\\r\\nHost: localhost\\r\\nAccept: application/json\\r\\n\\r\\n' >&3; read -r status <&3; [[ $$status == *\" 200 \"* ]]"]
+      interval: 10s
+      timeout: 5s
+      retries: 36
     build:
       context: ./services/audit-service
     environment:
@@ -391,11 +473,16 @@ services:
       config-server:
         condition: service_healthy
       discovery-service:
-        condition: service_started
+        condition: service_healthy
       audit-db:
         condition: service_healthy
 
   keycloak:
+    healthcheck:
+      test: ["CMD","bash","-ec","exec 3<>/dev/tcp/127.0.0.1/8080; printf 'GET /realms/enterprise-it/.well-known/openid-configuration HTTP/1.0\\r\\nHost: localhost\\r\\nAccept: application/json\\r\\n\\r\\n' >&3; read -r status <&3; [[ $$status == *\" 200 \"* ]]"]
+      interval: 10s
+      timeout: 5s
+      retries: 36
     image: quay.io/keycloak/keycloak:26.8.2
     command: ["start-dev", "--import-realm", "--hostname=http://localhost:8180"]
     ports:
