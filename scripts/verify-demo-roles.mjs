@@ -24,7 +24,7 @@ async function login(role) {
     await page.getByRole('button', { name: 'Sign out' }).waitFor();
     const response = await context.request.get(base + '/session');
     assert.equal(response.status(), 200, role + ' session');
-    return { context, ...(await response.json()) };
+    return { context, page, ...(await response.json()) };
 }
 
 async function call(user, method, route, { query, data, status } = {}) {
@@ -58,7 +58,7 @@ try {
     assert.notEqual(admin.companyId, beta.companyId);
     console.log('PASS all eight demo accounts signed in');
 
-    await check('HR creates a department and employee', async () => {
+    await check('HR creates, edits, moves and deactivates an employee in the real workspace', async () => {
         const departments = '/api/companies/' + hr.companyId + '/departments';
         const name = 'QA Department ' + stamp;
         await call(hr, 'POST', departments, { data: { name } });
@@ -66,9 +66,67 @@ try {
         assert(department);
         const fullName = 'QA Employee ' + stamp;
         await call(hr, 'POST', '/api/employees', {
-            data: { ...scope(hr), departmentId: department.id, fullName, jobTitle: 'QA Analyst' }
+            data: { ...scope(hr), departmentId: department.id, fullName, jobTitle: 'QA Analyst', supportTechnician: true }
         });
-        assert((await list(hr, '/api/employees')).some(row => row.fullName === fullName));
+        const record = (await list(hr, '/api/employees')).find(row => row.fullName === fullName);
+        assert(record);
+        const nextDepartment = 'QA Destination ' + stamp;
+        await call(hr, 'POST', departments, { data: { name: nextDepartment } });
+        const target = (await list(hr, departments, {})).find(row => row.name === nextDepartment);
+        assert(target);
+
+        const page = hr.page;
+        await page.getByRole('navigation', { name: 'Workspaces' })
+            .getByRole('button', { name: 'Company & employees' }).click();
+        await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+        const employees = page.getByRole('table', { name: 'Employees', exact: true });
+        const rowFor = name => employees.getByRole('row').filter({ hasText: name });
+        const action = page.getByRole('region', { name: 'Selected action' });
+        await rowFor(fullName).getByRole('button', { name: 'Edit employee' }).click();
+        assert.equal(await action.getByLabel('Full name').inputValue(), fullName);
+        assert.equal(await action.getByLabel('Job title').inputValue(), 'QA Analyst');
+        const updatedName = fullName + ' Updated';
+        await action.getByLabel('Full name').fill(updatedName);
+        await action.getByLabel('Job title').fill('Senior QA Analyst');
+        await action.getByRole('button', { name: 'Save employee' }).click();
+        const updated = rowFor(updatedName);
+        await updated.getByText('Senior QA Analyst', { exact: true }).waitFor();
+
+        await updated.getByRole('button', { name: 'Move department' }).click();
+        const select = action.getByLabel('New department');
+        await select.selectOption(target.id);
+        await action.getByRole('button', { name: 'Save department' }).click();
+        await updated.getByText(nextDepartment, { exact: true }).waitFor();
+
+        const employeePath = '/api/employees/' + record.id;
+        const changes = [
+            [employeePath, { fullName: updatedName, jobTitle: 'Forbidden edit' }],
+            [employeePath + '/department', { departmentId: department.id }],
+            [employeePath + '/deactivation', undefined],
+        ];
+        for (const [route, data] of changes) {
+            await call(employee, 'PUT', route, { query: scope(employee), data, status: 403 });
+            await call(beta, 'PUT', route, { query: scope(hr), data, status: 403 });
+            await call(beta, 'PUT', route, { query: scope(beta), data, status: 404 });
+        }
+        const betaDepartment = (await list(beta, '/api/companies/' + beta.companyId + '/departments', {}))[0];
+        assert(betaDepartment, 'Beta demo needs a department');
+        await call(hr, 'PUT', employeePath + '/department', {
+            query: scope(hr), data: { departmentId: betaDepartment.id }, status: 404
+        });
+        const technicians = '/api/companies/' + admin.companyId + '/technicians';
+        assert((await list(admin, technicians, {})).some(row => row.id === record.id));
+
+        await updated.getByRole('button', { name: 'Deactivate employee' }).click();
+        await action.getByRole('button', { name: 'Confirm deactivation for ' + updatedName }).click();
+        await updated.getByText('Inactive', { exact: true }).waitFor();
+        assert.equal(await updated.getByRole('button').count(), 0);
+        assert(!(await list(admin, technicians, {})).some(row => row.id === record.id));
+        const saved = (await list(hr, '/api/employees')).find(row => row.id === record.id);
+        assert.equal(saved.active, false);
+        assert.equal(saved.departmentId, target.id);
+        assert.equal(saved.fullName, updatedName);
+        await call(hr, 'PUT', employeePath, { query: scope(hr), data: changes[0][1], status: 409 });
     });
 
     await check('Admin assigns and returns equipment with history', async () => {
