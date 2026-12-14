@@ -41,6 +41,26 @@ class CompanyEmployeeController {
         return service.createEmployee(request);
     }
 
+    @PutMapping("/employees/{employeeId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void editEmployee(@RequestParam UUID companyId, @PathVariable UUID employeeId,
+                      @Valid @RequestBody EditEmployee input) {
+        service.editEmployee(companyId, employeeId, input);
+    }
+
+    @PutMapping("/employees/{employeeId}/department")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void moveEmployee(@RequestParam UUID companyId, @PathVariable UUID employeeId,
+                      @Valid @RequestBody MoveEmployee input) {
+        service.moveEmployee(companyId, employeeId, input);
+    }
+
+    @PutMapping("/employees/{employeeId}/deactivation")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void deactivateEmployee(@RequestParam UUID companyId, @PathVariable UUID employeeId) {
+        service.deactivateEmployee(companyId, employeeId);
+    }
+
     @GetMapping("/employees")
     List<EmployeeView> listEmployees(@RequestParam UUID companyId) {
         return service.listEmployees(companyId);
