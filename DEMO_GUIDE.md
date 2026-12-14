@@ -48,3 +48,9 @@ If the reviewer row still says **PENDING**, the rejection was not saved. Read th
 | Audit | `alpha-auditor` | Find the seeded purchase approval and equipment assignment. Audit is read-only in the browser. The demo does not automatically log every action. |
 
 The demo records payment status without transferring money. Purchase decisions generate in-app notifications. Email and automatic audit collection are separate, unfinished features.
+
+## Repeat the role and company checks
+
+After `docker compose up -d --wait` succeeds, run the role verification script against the local demo. It signs in through Keycloak, calls the same gateway routes as the frontend, and creates uniquely named QA records. Use demo data only.
+
+With Node.js and Playwright installed, set `ENTERPRISE_IT_DEMO_PASSWORD` to the demo password above and run `node scripts/verify-demo-roles.mjs`. Set `PLAYWRIGHT_MODULE` to the installed Playwright module path when it is outside this repository, or `ENTERPRISE_IT_BROWSER` to use an installed Chromium-based browser.
