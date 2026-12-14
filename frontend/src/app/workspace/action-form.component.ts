@@ -25,7 +25,8 @@ import { Choice, Form, Values } from './model';
           } @else {
             <input [id]="fieldId(field.name)" [name]="field.name" [type]="field.type ?? 'text'" [required]="field.required !== false"
                    [attr.min]="field.min ?? null" [attr.step]="field.step ?? null"
-                   [attr.maxlength]="field.maxLength ?? null" [placeholder]="field.placeholder ?? ''">
+                   [attr.maxlength]="field.maxLength ?? null" [placeholder]="field.placeholder ?? ''"
+                   [value]="field.initialValue ?? ''">
           }
         </div>
       }
