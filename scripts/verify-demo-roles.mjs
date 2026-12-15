@@ -321,6 +321,15 @@ try {
         assert.equal((await pdf.body()).subarray(0, 5).toString(), '%PDF-');
         await call(employee, 'GET', pdfRoute, { query: scope(employee), status: 403 });
         await call(beta, 'GET', pdfRoute, { query: scope(beta), status: 404 });
+        const page = finance.page;
+        await page.getByRole('button', { name: 'Finance', exact: true }).click();
+        const invoiceRow = page.getByRole('table', { name: 'Invoices', exact: true })
+            .getByRole('row').filter({ has: page.getByText(invoiceNumber, { exact: true }) });
+        const [download] = await Promise.all([
+            page.waitForEvent('download'),
+            invoiceRow.getByRole('button', { name: 'Download PDF' }).click(),
+        ]);
+        assert.equal(download.suggestedFilename(), 'invoice-' + invoice.id + '.pdf');
     });
 
     await check('Auditor reads audit history and downloads an uploaded document', async () => {
