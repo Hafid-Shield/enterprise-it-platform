@@ -193,12 +193,46 @@ try {
             query: scope(admin), data: { technicianId: technician.employeeId }
         });
         assert((await list(technician, route + '/assigned', inbox(technician))).some(row => row.id === ticket.id));
+        const department = (await list(admin, '/api/companies/' + admin.companyId + '/departments', {}))[0];
+        const created = await call(admin, 'POST', '/api/employees', {
+            data: { ...scope(admin), departmentId: department.id, fullName: 'QA relief technician ' + stamp,
+                jobTitle: 'Technician', supportTechnician: true }
+        });
+        const relief = (await created.json()).id;
+        const assignment = route + '/' + ticket.id + '/assignment';
+        await call(admin, 'PUT', assignment, {
+            query: scope(admin), data: { technicianId: employee.employeeId }, status: 409
+        });
+        const adminPage = admin.page;
+        await adminPage.getByRole('button', { name: 'IT support', exact: true }).click();
+        await adminPage.getByRole('button', { name: 'Refresh', exact: true }).click();
+        const adminRow = adminPage.getByRole('table', { name: 'Support tickets', exact: true })
+            .getByRole('row').filter({ hasText: title });
+        const action = adminPage.getByRole('region', { name: 'Selected action' });
+        async function reassign(employeeId) {
+            await adminRow.getByRole('button', { name: 'Reassign technician' }).click();
+            await action.getByLabel('Technician').selectOption(employeeId);
+            await action.getByRole('button', { name: 'Reassign technician' }).click();
+            await adminPage.getByText('Technician reassigned.', { exact: true }).waitFor();
+        }
+        await reassign(relief);
+        assert((await list(admin, route)).some(row => row.id === ticket.id && row.technicianId === relief));
+        assert(!(await list(technician, route + '/assigned', inbox(technician))).some(row => row.id === ticket.id));
+        await call(technician, 'PUT', route + '/' + ticket.id + '/repair', {
+            query: scope(technician), data: { technicianId: technician.employeeId, note: 'Former technician attempt' }, status: 409
+        });
+        await reassign(technician.employeeId);
+        assert((await list(technician, route + '/assigned', inbox(technician))).some(row => row.id === ticket.id));
         await call(technician, 'PUT', route + '/' + ticket.id + '/repair', {
             query: scope(technician), data: { technicianId: technician.employeeId, note: 'Replaced the faulty adapter.' }
         });
         const repaired = (await list(technician, route + '/assigned', inbox(technician))).find(row => row.id === ticket.id);
         assert.equal(repaired?.status, 'RESOLVED');
         assert.equal(repaired.repairNote, 'Replaced the faulty adapter.');
+        await call(admin, 'PUT', assignment, {
+            query: scope(admin), data: { technicianId: relief }, status: 409
+        });
+        await call(admin, 'PUT', '/api/employees/' + relief + '/deactivation', { query: scope(admin) });
         const mine = route + '/mine';
         const page = employee.page;
         await page.getByRole('button', { name: 'IT support', exact: true }).click();
