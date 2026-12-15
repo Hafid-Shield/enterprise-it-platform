@@ -24,12 +24,21 @@ export const requestScreens: readonly Screen[] = [
           return 'Software request submitted.';
         } },
       { kind: 'table', id: 'my-software-requests', title: 'My software requests',
-        columns: [column('softwareName', 'Software'), column('status', 'Status'),
+        columns: [column('softwareName', 'Software'), column('status', 'Request status'),
+          column('accessStatus', 'Access'),
           date('requestedAt', 'Requested'), date('decidedAt', 'Decided')],
         load: api => api.read('/api/software-requests/mine', api.scope({ employeeId: api.signedIn().employeeId })) },
       listTable('software-queue', 'Software requests', '/api/software-requests',
         [column('softwareName', 'Software'), column('reason', 'Reason'), column('status', 'Status'),
-          date('requestedAt', 'Requested')], admins, decisions('/api/software-requests', admins)),
+          column('accessStatus', 'Access'), date('requestedAt', 'Requested')], admins, [
+          ...decisions('/api/software-requests', admins),
+          { label: 'Record access granted', when: row => row['status'] === 'APPROVED' && row['accessStatus'] !== 'GRANTED',
+            run: update('PUT', row => '/api/software-requests/' + uuid(row) + '/access', 'Access grant recorded.',
+              api => ({ actorId: api.signedIn().employeeId, status: 'GRANTED' })) },
+          { label: 'Record access removed', when: row => row['accessStatus'] === 'GRANTED',
+            run: update('PUT', row => '/api/software-requests/' + uuid(row) + '/access', 'Access removal recorded.',
+              api => ({ actorId: api.signedIn().employeeId, status: 'REVOKED' })) },
+        ]),
     ],
   },
   {

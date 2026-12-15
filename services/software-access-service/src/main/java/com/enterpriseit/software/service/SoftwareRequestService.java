@@ -53,6 +53,24 @@ public class SoftwareRequestService {
         request.recordDecision(input.outcome().name(), input.reviewerId(), now());
     }
 
+    @Transactional
+    public void recordAccess(UUID id, UUID companyId, AccessChange input) {
+        verifyEmployee(companyId, input.actorId());
+        SoftwareRequest request = locked(companyId, id);
+        if (!"APPROVED".equals(request.getStatus())) {
+            throw new WorkflowException(WorkflowException.Kind.CONFLICT, "Approve the request before recording access");
+        }
+        String current = request.getAccessStatus();
+        String next = input.status().name();
+        if (next.equals(current)) {
+            return;
+        }
+        if (input.status() == AccessStatus.REVOKED && !"GRANTED".equals(current)) {
+            throw new WorkflowException(WorkflowException.Kind.CONFLICT, "Access has not been granted");
+        }
+        request.recordAccess(next, input.actorId(), now());
+    }
+
     private SoftwareRequest locked(UUID companyId, UUID id) {
         return records.findByCompanyIdAndId(companyId, id).orElseThrow(SoftwareRequestService::conflict);
     }
@@ -77,6 +95,7 @@ public class SoftwareRequestService {
     }
 
     private static View view(SoftwareRequest item) {
-        return new View(item.getId(), item.getEmployeeId(), item.getSoftwareName(), item.getReason(), item.getStatus(), item.getRequestedAt(), item.getDecidedBy(), item.getDecidedAt());
+        return new View(item.getId(), item.getEmployeeId(), item.getSoftwareName(), item.getReason(), item.getStatus(), item.getRequestedAt(), item.getDecidedBy(), item.getDecidedAt(),
+                item.getAccessStatus(), item.getAccessChangedBy(), item.getAccessChangedAt());
     }
 }

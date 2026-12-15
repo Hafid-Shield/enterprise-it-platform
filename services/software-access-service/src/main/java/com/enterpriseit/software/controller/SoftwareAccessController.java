@@ -41,6 +41,12 @@ class SoftwareAccessController {
         service.decide(id, companyId, input);
     }
 
+    @PutMapping("/{id}/access")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void recordAccess(@PathVariable UUID id, @RequestParam UUID companyId, @Valid @RequestBody AccessChange input) {
+        service.recordAccess(id, companyId, input);
+    }
+
     @ExceptionHandler(WorkflowException.class)
     ProblemDetail handleWorkflowError(WorkflowException exception) {
         HttpStatus status = switch (exception.kind()) {

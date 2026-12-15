@@ -160,7 +160,7 @@ try {
         assert.equal((await list(admin, resource + '/history')).length, 2);
     });
 
-    await check('Employee requests software and admin decides', async () => {
+    await check('Employee requests software and admin records access changes', async () => {
         const softwareName = 'QA software ' + stamp, route = '/api/software-requests';
         await call(employee, 'POST', route, { data: { ...inbox(employee), softwareName, reason: 'Role test' } });
         const record = (await list(admin, route)).find(row => row.softwareName === softwareName);
@@ -176,6 +176,19 @@ try {
         await ownRequests.getByRole('row').filter({ hasText: softwareName })
             .getByText('APPROVED', { exact: true }).waitFor();
         const mine = route + '/mine';
+        const access = route + '/' + record.id + '/access';
+        await call(employee, 'PUT', access, { query: scope(employee),
+            data: { actorId: employee.employeeId, status: 'GRANTED' }, status: 403 });
+        await call(admin, 'PUT', access, { query: scope(admin),
+            data: { actorId: employee.employeeId, status: 'GRANTED' }, status: 403 });
+        await call(beta, 'PUT', access, { query: scope(admin),
+            data: { actorId: beta.employeeId, status: 'GRANTED' }, status: 403 });
+        await call(admin, 'PUT', access, { query: scope(admin), data: { actorId: admin.employeeId, status: 'REVOKED' }, status: 409 });
+        for (const status of ['GRANTED', 'REVOKED']) {
+            await call(admin, 'PUT', access, { query: scope(admin), data: { actorId: admin.employeeId, status } });
+            await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+            await ownRequests.getByRole('row').filter({ hasText: softwareName }).getByText(status, { exact: true }).waitFor();
+        }
         assert(!(await list(hr, mine, inbox(hr))).some(row => row.id === record.id));
         await call(hr, 'GET', mine, { query: { ...scope(hr), employeeId: employee.employeeId }, status: 403 });
         await call(beta, 'GET', mine, { query: inbox(employee), status: 403 });
