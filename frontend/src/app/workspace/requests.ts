@@ -1,5 +1,5 @@
 import { admins, bodyScope, column, date, integer, listTable, purchasing, companyList,
-  Row, Screen, show, staff, update, uuid, value } from './model';
+  Row, RowAction, Screen, show, staff, update, uuid, value } from './model';
 
 const decisions = (route: string, roles: typeof admins) => (['APPROVED', 'REJECTED'] as const).map(outcome => ({
   label: outcome === 'APPROVED' ? 'Approve' : 'Reject',
@@ -50,16 +50,21 @@ export const requestScreens: readonly Screen[] = [
       listTable('tickets', 'Support tickets', '/api/support-tickets',
         [column('title', 'Problem'), column('description', 'Description'), column('status', 'Status'),
           column('repairNote', 'Repair note')], admins, [
-          { label: 'Assign technician', roles: admins, when: row => row['status'] === 'OPEN', form: row => ({
-            submitLabel: 'Assign technician',
-            fields: [{ name: 'technicianId', label: 'Technician', choices: async api => (await api.read<Row[]>('/api/companies/' + api.signedIn().companyId + '/technicians'))
-              .map(technician => ({value: uuid(technician), label: show(technician['fullName'])})) }],
-            submit: async (api, input) => {
-              await api.send('PUT', '/api/support-tickets/' + uuid(row) + '/assignment',
-                { technicianId: value(input, 'technicianId') }, api.scope());
-              return 'Technician assigned.';
-            },
-          }) },
+          ...(['OPEN', 'ASSIGNED'] as const).map((status): RowAction => {
+            const label = status === 'OPEN' ? 'Assign technician' : 'Reassign technician';
+            return { label, roles: admins, when: (row: Row) => row['status'] === status, form: (row: Row) => ({
+              submitLabel: label,
+              fields: [{ name: 'technicianId', label: 'Technician', choices: async api =>
+                (await api.read<Row[]>('/api/companies/' + api.signedIn().companyId + '/technicians'))
+                  .filter(technician => technician['id'] !== row['technicianId'])
+                  .map(technician => ({ value: uuid(technician), label: show(technician['fullName']) })) }],
+              submit: async (api, input) => {
+                await api.send('PUT', '/api/support-tickets/' + uuid(row) + '/assignment',
+                  { technicianId: value(input, 'technicianId') }, api.scope());
+                return status === 'OPEN' ? 'Technician assigned.' : 'Technician reassigned.';
+              },
+            }) };
+          }),
         ]),
       { kind: 'table', id: 'assigned-tickets', title: 'My assigned tickets', roles: ['technician'],
         columns: [column('title', 'Problem'), column('description', 'Description'),
