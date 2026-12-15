@@ -185,6 +185,17 @@ try {
         const repaired = (await list(technician, route + '/assigned', inbox(technician))).find(row => row.id === ticket.id);
         assert.equal(repaired?.status, 'RESOLVED');
         assert.equal(repaired.repairNote, 'Replaced the faulty adapter.');
+        const mine = route + '/mine';
+        const page = employee.page;
+        await page.getByRole('button', { name: 'IT support', exact: true }).click();
+        await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+        const reported = page.getByRole('table', { name: 'My tickets', exact: true })
+            .getByRole('row').filter({ hasText: title });
+        await reported.getByText('RESOLVED', { exact: true }).waitFor();
+        await reported.getByText('Replaced the faulty adapter.', { exact: true }).waitFor();
+        assert(!(await list(hr, mine, inbox(hr))).some(row => row.id === ticket.id));
+        await call(hr, 'GET', mine, { query: { ...scope(hr), employeeId: employee.employeeId }, status: 403 });
+        await call(beta, 'GET', mine, { query: inbox(employee), status: 403 });
         let messages = [];
         for (let attempt = 0; attempt < 15 && !messages.length; attempt++) {
             messages = (await list(employee, '/api/notifications', inbox(employee))).filter(row => row.message.includes(title));
