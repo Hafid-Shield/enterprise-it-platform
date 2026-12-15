@@ -45,9 +45,9 @@ If the reviewer row still says **PENDING**, the rejection was not saved. Read th
 | Finance | `alpha-finance` | Record an invoice for that order with **129.95 USD**. Approve it, select **Mark paid**, then choose **Download PDF**. The PDF shows the invoice number, total, and **PAID** status. An invoice with a different amount stays pending. |
 | Documents | `alpha-auditor` | Download **demo-dock-invoice.txt**. As admin, upload a small sample file and download it again. |
 | Notifications | `alpha-employee` | Follow the rejection test above, then mark the message read. |
-| Audit | `alpha-auditor` | Find the seeded purchase approval and equipment assignment. Audit is read-only in the browser. The demo does not automatically log every action. |
+| Audit | `alpha-auditor` | Make a change as an admin, such as uploading a document. Sign in as the auditor and look for the corresponding action and actor in the audit log. |
 
-The demo records payment status without transferring money. Purchase decisions generate in-app notifications. Email and automatic audit collection are separate, unfinished features.
+The demo records payment status without transferring money. Purchase decisions generate in-app notifications. Email delivery is a separate feature. Successful changes sent through the gateway appear in Audit. If the Audit service cannot save an event after a retry, the gateway reports it in its service logs.
 
 ## Repeat the role and company checks
 

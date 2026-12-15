@@ -363,15 +363,28 @@ try {
         assert.equal(download.suggestedFilename(), 'invoice-' + invoice.id + '.pdf');
     });
 
-    await check('Auditor reads audit history and downloads an uploaded document', async () => {
+    await check('Auditor sees successful changes from their own company and downloads a document', async () => {
         const filename = 'qa-' + stamp + '.txt', body = 'Enterprise IT QA attachment ' + stamp;
-        assert(Array.isArray(await list(auditor, '/api/audit-events')));
+        const auditRoute = '/api/audit-events';
+        const previous = new Set((await list(auditor, auditRoute)).map(row => row.id));
+        await call(employee, 'POST', '/api/documents', { data: { ...scope(employee), filename }, status: 403 });
         await call(admin, 'POST', '/api/documents', { data: { ...scope(admin), filename, contentBase64: Buffer.from(body).toString('base64') } });
         const document = (await list(auditor, '/api/documents')).find(row => row.filename === filename);
         assert(document);
         const route = '/api/documents/' + document.id + '/content';
         assert.equal(await (await call(auditor, 'GET', route, { query: scope(auditor) })).text(), body);
         await call(beta, 'GET', route, { query: scope(beta), status: 404 });
+
+        const events = (await list(auditor, auditRoute)).filter(row => !previous.has(row.id));
+        const upload = events.find(row => row.action === 'POST_DOCUMENTS' && row.actorId === admin.employeeId);
+        assert(upload, 'Successful upload should be logged under the signed-in admin');
+        assert(!events.some(row => row.action === 'POST_DOCUMENTS' && row.actorId === employee.employeeId));
+        assert(!(await list(beta, auditRoute)).some(row => row.id === upload.id));
+        await call(admin, 'POST', auditRoute, { data: { ...scope(admin) }, status: 403 });
+        const page = auditor.page;
+        await page.getByRole('button', { name: 'Audit', exact: true }).click();
+        await page.getByRole('table', { name: 'Company audit log', exact: true })
+            .getByText('POST_DOCUMENTS', { exact: true }).first().waitFor();
     });
 
     await check('Every account is denied a company it does not belong to', async () => {

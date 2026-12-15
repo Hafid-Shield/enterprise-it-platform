@@ -1,3 +1,6 @@
+enterprise:
+  audit:
+    ingest-key: ${AUDIT_INGEST_KEY:}
 server:
   port: 8090
 spring:

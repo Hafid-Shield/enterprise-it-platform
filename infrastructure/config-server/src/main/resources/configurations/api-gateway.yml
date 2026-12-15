@@ -55,6 +55,9 @@ spring:
               predicates:
                 - Path=/api/audit-events,/api/audit-events/**
 enterprise:
+  audit:
+    url: ${AUDIT_SERVICE_URL:http://localhost:8090}
+    ingest-key: ${AUDIT_INGEST_KEY:}
   identity:
     issuer: ${KEYCLOAK_ISSUER:http://localhost:8180/realms/enterprise-it}
     backchannel: ${KEYCLOAK_BACKCHANNEL:http://127.0.0.1:8180/realms/enterprise-it}
