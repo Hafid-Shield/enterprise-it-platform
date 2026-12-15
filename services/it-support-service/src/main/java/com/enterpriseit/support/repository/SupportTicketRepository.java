@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 
 public interface SupportTicketRepository extends JpaRepository<SupportTicket, UUID> {
+    List<SupportTicket> findAllByCompanyIdAndReporterIdOrderByCreatedAtDescIdAsc(UUID companyId, UUID reporterId);
     List<SupportTicket> findAllByCompanyIdAndTechnicianIdOrderByCreatedAtDescIdAsc(UUID companyId, UUID technicianId);
     List<SupportTicket> findAllByCompanyIdOrderByCreatedAtDescIdAsc(UUID companyId);
 

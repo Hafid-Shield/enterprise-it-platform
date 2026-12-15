@@ -37,6 +37,7 @@ final class TenantPolicy {
             rule("POST", "/api/software-requests", Scope.BODY, "employeeId", ADMIN, EMPLOYEE, TECH, BUYER, FINANCE, AUDITOR, HR),
             rule("PUT", "/api/software-requests/" + ID + "/decision", Scope.QUERY, "reviewerId", ADMIN),
             rule("GET", "/api/support-tickets", Scope.QUERY, null, ADMIN),
+            rule("GET", "/api/support-tickets/mine", Scope.INBOX, null, ADMIN, EMPLOYEE, TECH, BUYER, FINANCE, AUDITOR, HR),
             rule("GET", "/api/support-tickets/assigned", Scope.INBOX, null, TECH),
             rule("POST", "/api/support-tickets", Scope.BODY, "reporterId", ADMIN, EMPLOYEE, TECH, BUYER, FINANCE, AUDITOR, HR),
             rule("PUT", "/api/support-tickets/" + ID + "/assignment", Scope.QUERY, null, ADMIN),
