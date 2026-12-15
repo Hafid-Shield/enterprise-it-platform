@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.Lock;
 
 public interface EquipmentRepository extends JpaRepository<Equipment, UUID> {
     List<Equipment> findAllByCompanyIdOrderByAssetTagAsc(UUID companyId);
+    List<Equipment> findAllByCompanyIdAndEmployeeIdOrderByAssetTagAsc(UUID companyId, UUID employeeId);
     boolean existsByCompanyIdAndId(UUID companyId, UUID id);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

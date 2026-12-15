@@ -28,6 +28,7 @@ final class TenantPolicy {
             rule("POST", "/api/employees", Scope.BODY, null, ADMIN, HR),
             rule("PUT", "/api/employees/" + ID + "(?:/department|/deactivation)?", Scope.QUERY, null, ADMIN, HR),
             rule("GET", "/api/equipment", Scope.QUERY, null, ADMIN),
+            rule("GET", "/api/equipment/mine", Scope.INBOX, null, ADMIN, EMPLOYEE, TECH, BUYER, FINANCE, AUDITOR, HR),
             rule("POST", "/api/equipment", Scope.BODY, null, ADMIN),
             rule("GET", "/api/equipment/" + ID + "/history", Scope.QUERY, null, ADMIN),
             rule("PUT", "/api/equipment/" + ID + "/assignment", Scope.QUERY, null, ADMIN),

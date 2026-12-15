@@ -46,6 +46,11 @@ public class EquipmentService {
         return equipment.findAllByCompanyIdOrderByAssetTagAsc(companyId).stream().map(EquipmentService::view).toList();
     }
 
+    public List<Item> assignedTo(UUID companyId, UUID employeeId) {
+        return equipment.findAllByCompanyIdAndEmployeeIdOrderByAssetTagAsc(companyId, employeeId)
+                .stream().map(EquipmentService::view).toList();
+    }
+
     @Transactional
     public void assign(UUID companyId, UUID id, Assignment assignment) {
         verifyCompanyRecord("/api/companies/{companyId}/employees/{employeeId}", companyId, assignment.employeeId());
