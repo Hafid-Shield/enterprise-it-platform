@@ -50,6 +50,7 @@ final class TenantPolicy {
             rule("PUT", "/api/purchase-requests/" + ID + "/decision", Scope.QUERY, "reviewerId", ADMIN, BUYER),
             rule("GET", "/api/purchase-orders", Scope.QUERY, null, ADMIN, BUYER, FINANCE),
             rule("POST", "/api/purchase-orders", Scope.BODY, null, ADMIN, BUYER),
+            rule("PUT", "/api/purchase-orders/" + ID + "/pricing", Scope.QUERY, null, ADMIN, BUYER),
             rule("GET", "/api/suppliers", Scope.QUERY, null, ADMIN, BUYER, FINANCE),
             rule("POST", "/api/suppliers", Scope.BODY, null, ADMIN, BUYER),
             rule("GET", "/api/suppliers/" + ID + "/orders", Scope.QUERY, null, ADMIN, BUYER, FINANCE),

@@ -2,6 +2,7 @@ package com.enterpriseit.purchasing.controller;
 
 import com.enterpriseit.purchasing.dto.PurchaseOrderDtos.CreateOrder;
 import com.enterpriseit.purchasing.dto.PurchaseOrderDtos.OrderView;
+import com.enterpriseit.purchasing.dto.PurchaseOrderDtos.Pricing;
 import com.enterpriseit.purchasing.service.OrderException;
 import com.enterpriseit.purchasing.service.PurchaseOrderService;
 import jakarta.validation.Valid;
@@ -24,6 +25,12 @@ class PurchaseOrderController {
     @ResponseStatus(HttpStatus.CREATED)
     OrderView create(@Valid @RequestBody CreateOrder input) {
         return service.create(input);
+    }
+
+    @PutMapping("/{id}/pricing")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void recordPricing(@PathVariable UUID id, @RequestParam UUID companyId, @Valid @RequestBody Pricing input) {
+        service.recordPricing(companyId, id, input);
     }
 
     @GetMapping

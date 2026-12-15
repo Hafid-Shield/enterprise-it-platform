@@ -1,6 +1,11 @@
 import { admins, bodyScope, column, date, integer, listTable, purchasing, companyList,
   Row, RowAction, Screen, show, staff, update, uuid, value } from './model';
 
+const pricingFields = [
+  { name: 'agreedTotal', label: 'Agreed order total', type: 'number' as const, min: '0.01', step: '0.01' },
+  { name: 'currency', label: 'Currency code', maxLength: 3, placeholder: 'USD' },
+];
+
 const decisions = (route: string, roles: typeof admins) => (['APPROVED', 'REJECTED'] as const).map(outcome => ({
   label: outcome === 'APPROVED' ? 'Approve' : 'Reject',
   roles,
@@ -123,8 +128,7 @@ export const requestScreens: readonly Screen[] = [
             submitLabel: 'Create order', fields: [{ name: 'supplierName', label: 'Supplier',
               choices: async api => (await companyList('/api/suppliers')(api))
                 .map(supplier => ({ value: show(supplier['name']), label: show(supplier['name']) })) },
-              { name: 'agreedTotal', label: 'Agreed order total', type: 'number', min: '0.01', step: '0.01' },
-              { name: 'currency', label: 'Currency code', maxLength: 3, placeholder: 'USD' }],
+              ...pricingFields],
             submit: async (api, input) => {
               await api.send('POST', '/api/purchase-orders', bodyScope(api, {
                 requestId: uuid(row), supplierName: value(input, 'supplierName'),
@@ -135,7 +139,19 @@ export const requestScreens: readonly Screen[] = [
           }) }]),
       listTable('orders', 'Purchase orders', '/api/purchase-orders',
         [column('itemName', 'Item'), column('quantity', 'Quantity'), column('supplierName', 'Supplier'),
-          column('agreedTotal', 'Agreed total'), column('currency', 'Currency'), date('createdAt', 'Ordered')], ['company-admin', 'purchasing', 'finance']),
+          column('agreedTotal', 'Agreed total'), column('currency', 'Currency'), date('createdAt', 'Ordered')], ['company-admin', 'purchasing', 'finance'], [
+          { label: 'Add agreed price', roles: purchasing,
+            when: row => row['agreedTotal'] == null && row['currency'] == null,
+            form: row => ({
+              submitLabel: 'Save agreed price', fields: pricingFields,
+              submit: async (api, input) => {
+                await api.send('PUT', '/api/purchase-orders/' + uuid(row) + '/pricing', {
+                  agreedTotal: value(input, 'agreedTotal'), currency: value(input, 'currency').toUpperCase(),
+                }, api.scope());
+                return 'Agreed order price saved.';
+              },
+            }) },
+        ]),
     ],
   },
 ];

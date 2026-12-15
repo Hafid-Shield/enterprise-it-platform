@@ -4,6 +4,7 @@ import com.enterpriseit.purchasing.dao.PurchaseOrder;
 import com.enterpriseit.purchasing.dao.PurchaseRequest;
 import com.enterpriseit.purchasing.dto.PurchaseOrderDtos.CreateOrder;
 import com.enterpriseit.purchasing.dto.PurchaseOrderDtos.OrderView;
+import com.enterpriseit.purchasing.dto.PurchaseOrderDtos.Pricing;
 import com.enterpriseit.purchasing.repository.PurchaseOrderRepository;
 import com.enterpriseit.purchasing.repository.PurchaseRequestRepository;
 import java.time.OffsetDateTime;
@@ -38,6 +39,16 @@ public class PurchaseOrderService {
                 input.supplierName().strip(), request.getItemName(), request.getQuantity(),
                 input.agreedTotal(), input.currency(), OffsetDateTime.now(ZoneOffset.UTC));
         return view(orders.save(order));
+    }
+
+    @Transactional
+    public void recordPricing(UUID companyId, UUID id, Pricing input) {
+        PurchaseOrder order = orders.findByCompanyIdAndId(companyId, id)
+                .orElseThrow(() -> new OrderException(false, "Purchase order not found"));
+        if (order.getAgreedTotal() != null || order.getCurrency() != null) {
+            throw new OrderException(true, "Purchase order pricing is already recorded");
+        }
+        order.recordPricing(input.agreedTotal(), input.currency());
     }
 
     public List<OrderView> list(UUID companyId) {

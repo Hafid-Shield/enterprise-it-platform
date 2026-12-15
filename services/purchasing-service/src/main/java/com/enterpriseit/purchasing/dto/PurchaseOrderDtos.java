@@ -17,6 +17,8 @@ public final class PurchaseOrderDtos {
                               @NotBlank @Size(max = 150) String supplierName,
                               @NotNull @DecimalMin("0.01") @Digits(integer = 12, fraction = 2) BigDecimal agreedTotal,
                               @NotBlank @Pattern(regexp = "[A-Z]{3}") String currency) {}
+    public record Pricing(@NotNull @DecimalMin("0.01") @Digits(integer = 12, fraction = 2) BigDecimal agreedTotal,
+                          @NotBlank @Pattern(regexp = "[A-Z]{3}") String currency) {}
     public record OrderView(UUID id, UUID requestId, String supplierName, String itemName,
                             int quantity, BigDecimal agreedTotal, String currency, OffsetDateTime createdAt) {}
 }

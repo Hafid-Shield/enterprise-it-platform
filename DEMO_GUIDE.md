@@ -40,7 +40,7 @@ If the reviewer row still says **PENDING**, the rejection was not saved. Read th
 | Equipment | `alpha-admin` | Assign **ALPHA-DEMO-02** to **alpha-employee**, open **History**, then return it. The asset is available, and history records both actions. |
 | Software access | `alpha-admin` | Approve a new software request. Select **Record access granted**, then **Record access removed**. The employee sees both changes in **My software requests**. These buttons record work done by IT. |
 | IT support | `alpha-admin`, then `alpha-technician` | Assign **Demo monitor stays dark** to **alpha-technician**. As that technician, choose **Record repair**, enter a note, and resolve it. |
-| Purchasing | `alpha-purchasing` | Approve a new request and choose **Create order** with **Demo North Office**. Enter an agreed total of **129.95** and currency **USD**. A second order for the same request should be refused. |
+| Purchasing | `alpha-purchasing` | Approve a new request and choose **Create order** with **Demo North Office**. Enter an agreed total of **129.95** and currency **USD**. A second order for the same request should be refused. For an older order missing its price, use **Add agreed price** in **Purchase orders**. |
 | Suppliers | `alpha-purchasing` | Find **Demo North Office** and choose **View orders**. Record a **Delivered** update for the order you just created. |
 | Finance | `alpha-finance` | Record an invoice for that order with **129.95 USD**. Approve it, select **Mark paid**, then choose **Download PDF**. The PDF shows the invoice number, total, and **PAID** status. An invoice with a different amount stays pending. |
 | Documents | `alpha-auditor` | Download **demo-dock-invoice.txt**. As admin, upload a small sample file and download it again. |

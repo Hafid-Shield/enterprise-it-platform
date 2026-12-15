@@ -268,6 +268,32 @@ try {
         assert((await list(employee, '/api/notifications', inbox(employee))).some(row => row.id === notification.id && row.status === 'READ'));
     });
 
+    const legacyOrderId = process.env.ENTERPRISE_IT_LEGACY_ORDER_ID;
+    if (legacyOrderId) {
+        await check('Purchasing fills missing legacy pricing once', async () => {
+            const route = '/api/purchase-orders';
+            const legacy = (await list(purchasing, route)).find(row => row.id === legacyOrderId);
+            assert(legacy && legacy.agreedTotal === null && legacy.currency === null);
+            const priceRoute = route + '/' + legacy.id + '/pricing';
+            const data = { agreedTotal: 88.50, currency: 'USD' };
+            await call(finance, 'PUT', priceRoute, { query: scope(finance), data, status: 403 });
+            await call(beta, 'PUT', priceRoute, { query: scope(beta), data, status: 404 });
+
+            const page = purchasing.page;
+            await page.getByRole('button', { name: 'Purchasing', exact: true }).click();
+            const row = page.getByRole('table', { name: 'Purchase orders', exact: true })
+                .getByRole('row').filter({ has: page.getByText(legacy.itemName, { exact: true }) });
+            await row.getByRole('button', { name: 'Add agreed price', exact: true }).click();
+            await page.getByLabel('Agreed order total', { exact: true }).fill('88.50');
+            await page.getByLabel('Currency code', { exact: true }).fill('USD');
+            await page.getByRole('button', { name: 'Save agreed price', exact: true }).click();
+            await row.getByText('USD', { exact: true }).waitFor();
+            const priced = (await list(purchasing, route)).find(entry => entry.id === legacy.id);
+            assert.equal(priced.agreedTotal, 88.50);
+            await call(purchasing, 'PUT', priceRoute, { query: scope(purchasing), data, status: 409 });
+        });
+    }
+
     let order, delivery;
     await check('Purchasing approves a request and creates a priced order', async () => {
         const itemName = 'QA purchase ' + stamp, route = '/api/purchase-requests';

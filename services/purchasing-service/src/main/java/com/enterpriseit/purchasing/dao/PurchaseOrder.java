@@ -36,6 +36,11 @@ public class PurchaseOrder {
         this.createdAt = createdAt;
     }
 
+    public void recordPricing(BigDecimal total, String currency) {
+        this.agreedTotal = total;
+        this.currency = currency;
+    }
+
     public UUID getId() { return id; }
     public UUID getRequestId() { return requestId; }
     public String getSupplierName() { return supplierName; }

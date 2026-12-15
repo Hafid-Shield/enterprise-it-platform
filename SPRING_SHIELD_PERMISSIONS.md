@@ -16,7 +16,7 @@ This is the permission list for the current Enterprise IT MVP. All actions apply
 | Software Access | Review and decide requests | Company Admin. The requester cannot decide their own request. |
 | Software Access | Record software access granted or removed after approval | Company Admin |
 | Purchasing | Request a purchase, view my requests | All signed-in roles, own only |
-| Purchasing | View and decide company requests, create orders | Purchasing, Company Admin. The requester cannot decide their own request. An order needs an approved request. |
+| Purchasing | View and decide company requests, create orders, add missing order pricing | Purchasing, Company Admin. The requester cannot decide their own request. An order needs an approved request. |
 | Purchasing | View purchase orders | Purchasing, Finance, Company Admin |
 | Suppliers | View suppliers and supplier orders | Purchasing, Finance, Company Admin |
 | Suppliers | Register suppliers, view and record delivery updates | Purchasing, Company Admin |
