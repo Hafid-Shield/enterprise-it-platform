@@ -30,6 +30,11 @@ class SupportController {
         return service.list(companyId);
     }
 
+    @GetMapping("/mine")
+    List<View> mine(@RequestParam UUID companyId, @RequestParam UUID employeeId) {
+        return service.reportedBy(companyId, employeeId);
+    }
+
     @GetMapping("/assigned")
     List<View> assigned(@RequestParam UUID companyId, @RequestParam UUID employeeId) {
         return service.assigned(companyId, employeeId);

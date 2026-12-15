@@ -40,6 +40,9 @@ export const requestScreens: readonly Screen[] = [
           }));
           return 'Support ticket submitted.';
         } },
+      { kind: 'table', id: 'my-tickets', title: 'My tickets',
+        columns: [column('title', 'Problem'), column('status', 'Status'), column('repairNote', 'Repair note')],
+        load: api => api.read('/api/support-tickets/mine', api.scope({ employeeId: api.signedIn().employeeId })) },
       listTable('tickets', 'Support tickets', '/api/support-tickets',
         [column('title', 'Problem'), column('description', 'Description'), column('status', 'Status'),
           column('repairNote', 'Repair note')], admins, [

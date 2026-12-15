@@ -82,6 +82,11 @@ public class SupportTicketService {
                 ticket.getId(), ticket.getCompanyId(), ticket.getReporterId(), message, resolvedAt));
     }
 
+    public List<View> reportedBy(UUID companyId, UUID reporterId) {
+        return records.findAllByCompanyIdAndReporterIdOrderByCreatedAtDescIdAsc(companyId, reporterId)
+                .stream().map(SupportTicketService::view).toList();
+    }
+
     public List<View> assigned(UUID companyId, UUID technicianId) {
         var contacts = new HashMap<UUID, ReporterContact>();
         return records.findAllByCompanyIdAndTechnicianIdOrderByCreatedAtDescIdAsc(companyId, technicianId)

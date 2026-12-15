@@ -1,5 +1,5 @@
 import { bodyScope, column, companyList, date, equipment, options, people,
-  Screen, show, update, uuid, value } from './model';
+  Screen, show, staff, update, uuid, value } from './model';
 
 const employeeOptions = options('/api/employees', row => show(row['fullName']), row => row['active'] !== false);
 const departments = (id: string) => '/api/companies/' + encodeURIComponent(id) + '/departments';
@@ -79,6 +79,15 @@ export const peopleEquipment: readonly Screen[] = [
           }) },
         ],
       },
+    ],
+  },
+  {
+    id: 'my-equipment', title: 'My equipment', description: 'See the devices currently assigned to you.',
+    roles: staff,
+    panels: [
+      { kind: 'table', id: 'assigned-assets', title: 'My assigned equipment',
+        columns: [column('assetTag', 'Asset tag'), column('name', 'Name')],
+        load: api => api.read('/api/equipment/mine', api.scope({ employeeId: api.signedIn().employeeId })) },
     ],
   },
   {

@@ -30,6 +30,11 @@ class EquipmentController {
         return service.list(companyId);
     }
 
+    @GetMapping("/mine")
+    List<Item> mine(@RequestParam UUID companyId, @RequestParam UUID employeeId) {
+        return service.assignedTo(companyId, employeeId);
+    }
+
     @PutMapping("/{id}/assignment")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void assign(@PathVariable UUID id, @RequestParam UUID companyId, @Valid @RequestBody Assignment input) {
