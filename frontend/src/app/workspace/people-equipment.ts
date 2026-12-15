@@ -1,7 +1,7 @@
-import { bodyScope, column, companyList, date, equipment, listTable, options, people,
+import { bodyScope, column, companyList, date, equipment, options, people,
   Screen, show, update, uuid, value } from './model';
 
-const employeeOptions = options('/api/employees', row => show(row['fullName']));
+const employeeOptions = options('/api/employees', row => show(row['fullName']), row => row['active'] !== false);
 const departments = (id: string) => '/api/companies/' + encodeURIComponent(id) + '/departments';
 
 export const peopleEquipment: readonly Screen[] = [
@@ -32,7 +32,53 @@ export const peopleEquipment: readonly Screen[] = [
         } },
       { kind: 'table', id: 'departments', title: 'Departments', roles: people, columns: [column('name', 'Department')],
         load: api => api.read(departments(api.signedIn().companyId)) },
-      listTable('employees', 'Employees', '/api/employees', [column('fullName', 'Name'), column('jobTitle', 'Job title')]),
+      { kind: 'table', id: 'employees', title: 'Employees', roles: people,
+        columns: [column('fullName', 'Name'), column('jobTitle', 'Job title'), column('department', 'Department'),
+          { key: 'active', label: 'Status', format: active => active === false ? 'Inactive' : 'Active' }],
+        load: async api => {
+          const [employees, departmentsInCompany] = await Promise.all([
+            companyList('/api/employees')(api),
+            api.read<Record<string, unknown>[]>(departments(api.signedIn().companyId)),
+          ]);
+          const names = new Map(departmentsInCompany.map(row => [row['id'], row['name']]));
+          return employees.map(row => ({ ...row, department: names.get(row['departmentId']) }));
+        },
+        actions: [
+          { label: 'Edit employee', when: row => row['active'] !== false, form: row => ({
+            submitLabel: 'Save employee',
+            fields: [
+              { name: 'fullName', label: 'Full name', maxLength: 150, initialValue: show(row['fullName']) },
+              { name: 'jobTitle', label: 'Job title', maxLength: 150, initialValue: show(row['jobTitle']) },
+            ],
+            submit: async (api, input) => {
+              await api.send('PUT', '/api/employees/' + uuid(row), {
+                fullName: value(input, 'fullName'), jobTitle: value(input, 'jobTitle'),
+              }, api.scope());
+              return 'Employee updated.';
+            },
+          }) },
+          { label: 'Move department', when: row => row['active'] !== false, form: row => ({
+            submitLabel: 'Save department',
+            fields: [{ name: 'departmentId', label: 'New department', choices: async api =>
+              (await api.read<Record<string, unknown>[]>(departments(api.signedIn().companyId)))
+                .filter(department => department['id'] !== row['departmentId'])
+                .map(department => ({ value: uuid(department), label: show(department['name']) })) }],
+            submit: async (api, input) => {
+              await api.send('PUT', '/api/employees/' + uuid(row) + '/department',
+                { departmentId: value(input, 'departmentId') }, api.scope());
+              return 'Employee moved.';
+            },
+          }) },
+          { label: 'Deactivate employee', when: row => row['active'] !== false, form: row => ({
+            submitLabel: 'Confirm deactivation for ' + show(row['fullName']),
+            fields: [],
+            submit: async api => {
+              await api.send('PUT', '/api/employees/' + uuid(row) + '/deactivation', undefined, api.scope());
+              return 'Employee deactivated.';
+            },
+          }) },
+        ],
+      },
     ],
   },
   {

@@ -14,6 +14,7 @@ export interface Field {
   step?: string;
   maxLength?: number;
   placeholder?: string;
+  initialValue?: string;
   choices?: readonly Choice[] | ((api: Gateway) => Promise<Choice[]>);
 }
 export interface Form {

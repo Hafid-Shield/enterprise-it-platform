@@ -14,6 +14,20 @@ public class Employee {
     private String jobTitle;
 
     private boolean supportTechnician;
+    private boolean active = true;
+
+    public void edit(String fullName, String jobTitle) {
+        this.fullName = fullName;
+        this.jobTitle = jobTitle;
+    }
+
+    public void moveTo(UUID departmentId) {
+        this.departmentId = departmentId;
+    }
+
+    public void deactivate() {
+        this.active = false;
+    }
 
     protected Employee() {}
 
@@ -32,4 +46,5 @@ public class Employee {
     public String getFullName() { return fullName; }
     public boolean isSupportTechnician() { return supportTechnician; }
     public String getJobTitle() { return jobTitle; }
+    public boolean isActive() { return active; }
 }
