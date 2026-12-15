@@ -63,10 +63,12 @@ public class SupportTicketService {
             throw new WorkflowException(WorkflowException.Kind.COMPANY_UNAVAILABLE, "Company service unavailable");
         }
         SupportTicket ticket = locked(companyId, id);
-        if (!"OPEN".equals(ticket.getStatus())) {
+        if (!"OPEN".equals(ticket.getStatus()) && !"ASSIGNED".equals(ticket.getStatus())) {
             throw conflict();
         }
-        ticket.assign(input.technicianId(), now());
+        if (!input.technicianId().equals(ticket.getTechnicianId())) {
+            ticket.assign(input.technicianId(), now());
+        }
     }
 
     @Transactional
