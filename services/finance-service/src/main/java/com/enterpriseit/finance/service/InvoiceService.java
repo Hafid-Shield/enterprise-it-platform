@@ -44,6 +44,16 @@ public class InvoiceService {
         if (!"PENDING".equals(item.getStatus())) {
             throw new ServiceFailure(ServiceFailure.Kind.CONFLICT, "Invalid invoice status");
         }
+        DirectoryClient.Order order = directory.requireOrder(companyId, item.getOrderId());
+        if (order.agreedTotal() == null || order.currency() == null) {
+            throw new ServiceFailure(ServiceFailure.Kind.CONFLICT, "Purchase order has no agreed total or currency");
+        }
+        if (order.agreedTotal().compareTo(item.getAmount()) != 0 || !order.currency().equals(item.getCurrency())) {
+            throw new ServiceFailure(ServiceFailure.Kind.CONFLICT, "Invoice amount and currency must match the purchase order");
+        }
+        if (!directory.hasDeliveredOrder(companyId, order.id())) {
+            throw new ServiceFailure(ServiceFailure.Kind.CONFLICT, "Delivery must be marked delivered before approval");
+        }
         item.transition("APPROVED", now());
     }
 

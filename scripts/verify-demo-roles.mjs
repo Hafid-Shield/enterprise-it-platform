@@ -255,8 +255,8 @@ try {
         assert((await list(employee, '/api/notifications', inbox(employee))).some(row => row.id === notification.id && row.status === 'READ'));
     });
 
-    let order;
-    await check('Purchasing approves a request, creates an order, and records supplier delivery', async () => {
+    let order, delivery;
+    await check('Purchasing approves a request and creates a priced order', async () => {
         const itemName = 'QA purchase ' + stamp, route = '/api/purchase-requests';
         const supplierName = 'QA Supplier ' + stamp;
         await call(employee, 'POST', route, {
@@ -276,19 +276,30 @@ try {
         assert(order.id);
         assert.equal(order.agreedTotal, 129.95);
         assert.equal(order.currency, 'USD');
-        await call(purchasing, 'POST', '/api/supplier-deliveries', {
-            data: { ...scope(purchasing), supplierId: supplier.id, orderId: order.id, status: 'DELIVERED', expectedAt: new Date().toISOString() }
-        });
-        assert((await list(purchasing, '/api/supplier-deliveries')).some(row => row.orderId === order.id && row.status === 'DELIVERED'));
+        delivery = { ...scope(purchasing), supplierId: supplier.id, orderId: order.id,
+            status: 'DELIVERED', expectedAt: new Date().toISOString() };
     });
 
-    await check('Finance records, approves, and marks an invoice paid', async () => {
+    await check('Finance refuses invalid invoices and pays a matching delivered order', async () => {
         assert(order, 'Purchase order fixture was not created');
         const route = '/api/invoices', invoiceNumber = 'QA-' + stamp;
         await call(finance, 'POST', route, { data: { ...scope(finance), orderId: order.id, invoiceNumber, amount: 129.95, currency: 'USD' } });
         const invoice = (await list(finance, route)).find(row => row.invoiceNumber === invoiceNumber);
         assert(invoice);
-        await call(finance, 'PUT', route + '/' + invoice.id + '/approval', { query: scope(finance) });
+        const approve = id => route + '/' + id + '/approval';
+        await call(finance, 'PUT', approve(invoice.id), { query: scope(finance), status: 409 });
+        assert((await list(finance, route)).some(row => row.id === invoice.id && row.status === 'PENDING'));
+
+        await call(purchasing, 'POST', '/api/supplier-deliveries', { data: delivery });
+        for (const [suffix, amount, currency] of [['amount', 130, 'USD'], ['currency', 129.95, 'EUR']]) {
+            const number = invoiceNumber + '-' + suffix;
+            await call(finance, 'POST', route, { data: { ...scope(finance), orderId: order.id, invoiceNumber: number, amount, currency } });
+            const mismatch = (await list(finance, route)).find(row => row.invoiceNumber === number);
+            assert(mismatch);
+            await call(finance, 'PUT', approve(mismatch.id), { query: scope(finance), status: 409 });
+            assert((await list(finance, route)).some(row => row.id === mismatch.id && row.status === 'PENDING'));
+        }
+        await call(finance, 'PUT', approve(invoice.id), { query: scope(finance) });
         await call(finance, 'PUT', route + '/' + invoice.id + '/payment', { query: scope(finance) });
         assert((await list(finance, route)).some(row => row.id === invoice.id && row.status === 'PAID'));
     });

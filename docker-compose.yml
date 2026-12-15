@@ -347,6 +347,7 @@ services:
       EUREKA_INSTANCE_INSTANCEID: finance-service
       COMPANY_SERVICE_URL: http://company-employee-service:8081
       PURCHASING_SERVICE_URL: http://purchasing-service:8085
+      SUPPLIER_SERVICE_URL: http://supplier-service:8086
       FINANCE_DB_URL: jdbc:postgresql://finance-db:5432/finance
       FINANCE_DB_USER: finance_app
       FINANCE_DB_PASSWORD: ${FINANCE_DB_PASSWORD:-local-finance-dev}
