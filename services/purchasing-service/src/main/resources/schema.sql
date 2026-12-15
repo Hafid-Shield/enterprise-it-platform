@@ -29,6 +29,9 @@ CREATE TABLE IF NOT EXISTS purchase_orders (
     FOREIGN KEY (company_id, request_id) REFERENCES purchase_requests(company_id, id)
 );
 
+ALTER TABLE purchase_orders ADD COLUMN IF NOT EXISTS agreed_total NUMERIC(14, 2);
+ALTER TABLE purchase_orders ADD COLUMN IF NOT EXISTS currency VARCHAR(3);
+
 CREATE TABLE IF NOT EXISTS purchase_decision_notifications (
     id UUID PRIMARY KEY REFERENCES purchase_requests(id),
     company_id UUID NOT NULL,

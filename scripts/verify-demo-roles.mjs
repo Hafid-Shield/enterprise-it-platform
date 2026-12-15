@@ -271,9 +271,11 @@ try {
         const supplier = (await list(purchasing, '/api/suppliers')).find(row => row.name === supplierName);
         assert(supplier);
         order = await (await call(purchasing, 'POST', '/api/purchase-orders', {
-            data: { ...scope(purchasing), requestId: request.id, supplierName }
+            data: { ...scope(purchasing), requestId: request.id, supplierName, agreedTotal: 129.95, currency: 'USD' }
         })).json();
         assert(order.id);
+        assert.equal(order.agreedTotal, 129.95);
+        assert.equal(order.currency, 'USD');
         await call(purchasing, 'POST', '/api/supplier-deliveries', {
             data: { ...scope(purchasing), supplierId: supplier.id, orderId: order.id, status: 'DELIVERED', expectedAt: new Date().toISOString() }
         });
