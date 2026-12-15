@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 
 public interface SoftwareRequestRepository extends JpaRepository<SoftwareRequest, UUID> {
+    List<SoftwareRequest> findAllByCompanyIdAndEmployeeIdOrderByRequestedAtDescIdAsc(UUID companyId, UUID employeeId);
     List<SoftwareRequest> findAllByCompanyIdOrderByRequestedAtDescIdAsc(UUID companyId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

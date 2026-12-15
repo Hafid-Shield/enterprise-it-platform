@@ -30,6 +30,11 @@ class SoftwareAccessController {
         return service.list(companyId);
     }
 
+    @GetMapping("/mine")
+    List<View> mine(@RequestParam UUID companyId, @RequestParam UUID employeeId) {
+        return service.requestedBy(companyId, employeeId);
+    }
+
     @PutMapping("/{id}/decision")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void decide(@PathVariable UUID id, @RequestParam UUID companyId, @Valid @RequestBody Decision input) {
