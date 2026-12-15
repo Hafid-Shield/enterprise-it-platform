@@ -55,7 +55,7 @@ final class TenantPolicy {
             rule("GET", "/api/suppliers/" + ID + "/orders", Scope.QUERY, null, ADMIN, BUYER, FINANCE),
             rule("GET", "/api/supplier-deliveries", Scope.QUERY, null, ADMIN, BUYER),
             rule("POST", "/api/supplier-deliveries", Scope.BODY, null, ADMIN, BUYER),
-            rule("GET", "/api/invoices", Scope.QUERY, null, ADMIN, FINANCE),
+            rule("GET", "/api/invoices(?:/" + ID + "/pdf)?", Scope.QUERY, null, ADMIN, FINANCE),
             rule("POST", "/api/invoices", Scope.BODY, null, ADMIN, FINANCE),
             rule("PUT", "/api/invoices/" + ID + "/(approval|payment)", Scope.QUERY, null, ADMIN, FINANCE),
             rule("GET", "/api/documents(?:/" + ID + "/content)?", Scope.QUERY, null, ADMIN, TECH, BUYER, FINANCE, AUDITOR),

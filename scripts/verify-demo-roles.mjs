@@ -315,6 +315,12 @@ try {
         await call(finance, 'PUT', approve(invoice.id), { query: scope(finance) });
         await call(finance, 'PUT', route + '/' + invoice.id + '/payment', { query: scope(finance) });
         assert((await list(finance, route)).some(row => row.id === invoice.id && row.status === 'PAID'));
+        const pdfRoute = route + '/' + invoice.id + '/pdf';
+        const pdf = await call(finance, 'GET', pdfRoute, { query: scope(finance) });
+        assert.match(pdf.headers()['content-type'], /^application\/pdf/);
+        assert.equal((await pdf.body()).subarray(0, 5).toString(), '%PDF-');
+        await call(employee, 'GET', pdfRoute, { query: scope(employee), status: 403 });
+        await call(beta, 'GET', pdfRoute, { query: scope(beta), status: 404 });
     });
 
     await check('Auditor reads audit history and downloads an uploaded document', async () => {

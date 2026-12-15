@@ -37,9 +37,14 @@ public class InvoiceService {
         return records.findAllByCompanyIdOrderByCreatedAtDescIdAsc(companyId).stream().map(InvoiceService::view).toList();
     }
 
+    public View find(UUID companyId, UUID id) {
+        return records.findByCompanyIdAndId(companyId, id).map(InvoiceService::view)
+                .orElseThrow(() -> new ServiceFailure(ServiceFailure.Kind.NOT_FOUND, "Invoice not found"));
+    }
+
     @Transactional
     public void approve(UUID companyId, UUID id) {
-        Invoice item = records.findByCompanyIdAndId(companyId, id)
+        Invoice item = records.findForUpdateByCompanyIdAndId(companyId, id)
                 .orElseThrow(() -> new ServiceFailure(ServiceFailure.Kind.NOT_FOUND, "Invoice not found"));
         if (!"PENDING".equals(item.getStatus())) {
             throw new ServiceFailure(ServiceFailure.Kind.CONFLICT, "Invalid invoice status");
@@ -59,7 +64,7 @@ public class InvoiceService {
 
     @Transactional
     public void pay(UUID companyId, UUID id) {
-        Invoice item = records.findByCompanyIdAndId(companyId, id)
+        Invoice item = records.findForUpdateByCompanyIdAndId(companyId, id)
                 .orElseThrow(() -> new ServiceFailure(ServiceFailure.Kind.NOT_FOUND, "Invoice not found"));
         if (!"APPROVED".equals(item.getStatus())) {
             throw new ServiceFailure(ServiceFailure.Kind.CONFLICT, "Invalid invoice status");

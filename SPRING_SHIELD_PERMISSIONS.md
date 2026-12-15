@@ -14,12 +14,13 @@ This is the permission list for the current Enterprise IT MVP. All actions apply
 | IT Support | View assigned tickets, record a repair | Technician sees their assigned queue. The repair route accepts Technician or Company Admin, and the service requires the caller to be the assigned technician. |
 | Software Access | Request software, view my requests | All signed-in roles, own only |
 | Software Access | Review and decide requests | Company Admin. The requester cannot decide their own request. |
+| Software Access | Record software access granted or removed after approval | Company Admin |
 | Purchasing | Request a purchase, view my requests | All signed-in roles, own only |
 | Purchasing | View and decide company requests, create orders | Purchasing, Company Admin. The requester cannot decide their own request. An order needs an approved request. |
 | Purchasing | View purchase orders | Purchasing, Finance, Company Admin |
 | Suppliers | View suppliers and supplier orders | Purchasing, Finance, Company Admin |
 | Suppliers | Register suppliers, view and record delivery updates | Purchasing, Company Admin |
-| Finance | View, record, or approve invoices and mark approved invoices paid | Finance, Company Admin |
+| Finance | View, record, approve, download invoice PDFs, or mark approved invoices paid | Finance, Company Admin |
 | Documents | List and download company attachments | Technician, Purchasing, Finance, Auditor, Company Admin |
 | Documents | Upload a company attachment | Technician, Purchasing, Finance, Company Admin |
 | Notifications | View and mark my notifications read | All signed-in roles, own only |
