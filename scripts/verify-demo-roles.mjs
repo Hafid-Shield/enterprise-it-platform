@@ -142,12 +142,12 @@ try {
             await call(departing, 'GET', '/session', { status: 403 });
             await call(departing, 'GET', '/api/companies/' + departing.companyId, { status: 403 });
 
-            const context = await browser.newContext();
-            try {
-                const page = await context.newPage();
-                await page.goto(base);
-                await page.getByRole('link', { name: 'Sign in with Keycloak' }).click();
-                for (let attempt = 0; attempt < 12; attempt++) {
+            for (let attempt = 0; attempt < 12; attempt++) {
+                const context = await browser.newContext();
+                try {
+                    const page = await context.newPage();
+                    await page.goto(base);
+                    await page.getByRole('link', { name: 'Sign in with Keycloak' }).click();
                     await page.locator('#username').fill(username);
                     await page.locator('#password').fill(password);
                     await page.locator('#kc-login').click();
@@ -156,14 +156,12 @@ try {
                         assert(error.some(text => /disabled|invalid/i.test(text)), error.join(' '));
                         return;
                     }
-                    await wait(3000);
-                    await page.goto(base);
-                    await page.getByRole('link', { name: 'Sign in with Keycloak' }).click();
+                } finally {
+                    await context.close();
                 }
-                assert.fail('Fresh authentication still succeeded in Keycloak');
-            } finally {
-                await context.close();
+                await wait(3000);
             }
+            assert.fail('Fresh authentication still succeeded in Keycloak');
         });
     }
 
