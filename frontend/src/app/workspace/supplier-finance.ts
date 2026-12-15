@@ -1,4 +1,4 @@
-import { bodyScope, column, companyList, date, finance, listTable, options, purchasing,
+import { bodyScope, column, companyList, date, finance, integer, listTable, options, purchasing,
   type Screen, show, supplierReaders, update, uuid, value } from './model';
 
 const orderChoices = options('/api/purchase-orders', order =>
@@ -29,26 +29,35 @@ export const supplierFinanceScreens: readonly Screen[] = [
           { name: 'orderId', label: 'Purchase order', choices: orderChoices },
           { name: 'status', label: 'Delivery status', choices: [
             { value: 'CONFIRMED', label: 'Confirmed' }, { value: 'SHIPPED', label: 'Shipped' },
-            { value: 'DELIVERED', label: 'Delivered' },
-          ] }, { name: 'expectedAt', label: 'Expected delivery', type: 'datetime-local' }],
+            { value: 'DELIVERED', label: 'Items received' },
+          ] }, { name: 'expectedAt', label: 'Delivery date', type: 'datetime-local' },
+          { name: 'receivedQuantity', label: 'Quantity received (for items received)', type: 'number', min: '1', step: '1', required: false },
+          { name: 'receiptReference', label: 'Receipt reference (for items received)', maxLength: 80, required: false }],
         submit: async (api, input) => {
+          const status = value(input, 'status');
+          const receipt = status === 'DELIVERED' ? {
+            receivedQuantity: integer(input, 'receivedQuantity'),
+            receiptReference: value(input, 'receiptReference'),
+          } : {};
           await api.send('POST', '/api/supplier-deliveries', bodyScope(api, {
             supplierId: value(input, 'supplierId'), orderId: value(input, 'orderId'),
-            status: value(input, 'status'), expectedAt: new Date(value(input, 'expectedAt')).toISOString(),
+            status, expectedAt: new Date(value(input, 'expectedAt')).toISOString(), ...receipt,
           }));
           return 'Delivery update recorded.';
         } },
       { kind: 'table', id: 'deliveries', title: 'Delivery updates', roles: purchasing,
         columns: [column('supplier', 'Supplier'), column('order', 'Order'), column('status', 'Status'),
-          date('expectedAt', 'Expected'), date('createdAt', 'Updated')],
+          column('receivedQuantity', 'Quantity received'), column('orderedQuantity', 'Ordered'),
+          column('receiptReference', 'Receipt'), date('expectedAt', 'Delivery date'), date('createdAt', 'Updated')],
         load: async api => {
           const [deliveries, suppliers, orders] = await Promise.all([
             companyList('/api/supplier-deliveries')(api), companyList('/api/suppliers')(api), companyList('/api/purchase-orders')(api),
           ]);
           const names = new Map(suppliers.map(supplier => [supplier['id'], supplier['name']]));
-          const items = new Map(orders.map(order => [order['id'], order['itemName']]));
+          const items = new Map(orders.map(order => [order['id'], order]));
           return deliveries.map(delivery => ({ ...delivery, supplier: names.get(delivery['supplierId']) ?? 'Supplier',
-            order: items.get(delivery['orderId']) ?? 'Purchase order' }));
+            order: items.get(delivery['orderId'])?.['itemName'] ?? 'Purchase order',
+            orderedQuantity: items.get(delivery['orderId'])?.['quantity'] }));
         },
       },
     ],

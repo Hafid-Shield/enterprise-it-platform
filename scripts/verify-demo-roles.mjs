@@ -338,7 +338,7 @@ try {
         const itemName = 'QA purchase ' + stamp, route = '/api/purchase-requests';
         const supplierName = 'QA Supplier ' + stamp;
         await call(employee, 'POST', route, {
-            data: { ...inbox(employee), itemName, quantity: 1, reason: 'Laptop replacement' }
+            data: { ...inbox(employee), itemName, quantity: 3, reason: 'Laptop replacement' }
         });
         const request = (await list(purchasing, route)).find(row => row.itemName === itemName);
         assert(request);
@@ -358,7 +358,7 @@ try {
             status: 'DELIVERED', expectedAt: new Date().toISOString() };
     });
 
-    await check('Finance refuses invalid invoices and pays a matching delivered order', async () => {
+    await check('Purchasing records split deliveries and Finance pays only after all items arrive', async () => {
         assert(order, 'Purchase order fixture was not created');
         const route = '/api/invoices', invoiceNumber = 'QA-' + stamp;
         await call(finance, 'POST', route, { data: { ...scope(finance), orderId: order.id, invoiceNumber, amount: 129.95, currency: 'USD' } });
@@ -368,7 +368,47 @@ try {
         await call(finance, 'PUT', approve(invoice.id), { query: scope(finance), status: 409 });
         assert((await list(finance, route)).some(row => row.id === invoice.id && row.status === 'PENDING'));
 
-        await call(purchasing, 'POST', '/api/supplier-deliveries', { data: delivery });
+        const deliveryRoute = '/api/supplier-deliveries';
+        const receiptReference = 'QA-first-' + stamp;
+        const supplierPage = purchasing.page;
+        await supplierPage.getByRole('button', { name: 'Suppliers', exact: true }).click();
+        const form = supplierPage.getByRole('heading', { name: 'Record a delivery update', exact: true })
+            .locator('..');
+        await form.getByLabel('Supplier', { exact: true }).selectOption(delivery.supplierId);
+        await form.getByLabel('Purchase order', { exact: true }).selectOption(order.id);
+        await form.getByLabel('Delivery status', { exact: true }).selectOption('DELIVERED');
+        await form.getByLabel('Delivery date', { exact: true }).fill(new Date().toISOString().slice(0, 16));
+        await form.getByLabel('Quantity received (for items received)', { exact: true }).fill('1');
+        await form.getByLabel('Receipt reference (for items received)', { exact: true }).fill(receiptReference);
+        const [firstResponse] = await Promise.all([
+            supplierPage.waitForResponse(response => new URL(response.url()).pathname === deliveryRoute
+                && response.request().method() === 'POST'),
+            form.getByRole('button', { name: 'Save update', exact: true }).click(),
+        ]);
+        assert.equal(firstResponse.status(), 201);
+        const partial = await firstResponse.json();
+        assert.equal(partial.status, 'PARTIAL');
+        assert.equal(partial.receivedQuantity, 1);
+        await call(finance, 'PUT', approve(invoice.id), { query: scope(finance), status: 409 });
+        for (const data of [
+            { receivedQuantity: 1, receiptReference },
+            { receivedQuantity: 3, receiptReference: 'QA-over-' + stamp },
+        ]) {
+            await call(purchasing, 'POST', deliveryRoute, { data: { ...delivery, ...data }, status: 409 });
+        }
+
+        const concurrent = await Promise.all(
+            ['A', 'B'].map(suffix => purchasing.context.request.post(base + deliveryRoute, {
+                data: { ...delivery, receivedQuantity: 2, receiptReference: 'QA-final-' + stamp + suffix },
+                headers: { [purchasing.csrfHeader]: purchasing.csrfToken },
+            })),
+        );
+        assert.deepEqual(concurrent.map(response => response.status()).sort(), [201, 409]);
+        const receipts = (await list(purchasing, deliveryRoute)).filter(row => row.orderId === order.id);
+        assert.equal(receipts.length, 2);
+        assert.equal(receipts.reduce((sum, row) => sum + row.receivedQuantity, 0), 3);
+        assert.equal(receipts.filter(row => row.status === 'DELIVERED').length, 1);
+
         for (const [suffix, amount, currency] of [['amount', 130, 'USD'], ['currency', 129.95, 'EUR']]) {
             const number = invoiceNumber + '-' + suffix;
             await call(finance, 'POST', route, { data: { ...scope(finance), orderId: order.id, invoiceNumber: number, amount, currency } });

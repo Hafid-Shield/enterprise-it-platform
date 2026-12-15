@@ -17,10 +17,13 @@ public class Delivery {
     private String status;
     private OffsetDateTime expectedAt;
     private OffsetDateTime createdAt;
+    private Integer receivedQuantity;
+    private String receiptReference;
 
     protected Delivery() {}
 
-    public Delivery(UUID id, UUID companyId, UUID supplierId, UUID orderId, String status, OffsetDateTime expectedAt, OffsetDateTime createdAt) {
+    public Delivery(UUID id, UUID companyId, UUID supplierId, UUID orderId, String status, OffsetDateTime expectedAt, OffsetDateTime createdAt,
+                    Integer receivedQuantity, String receiptReference) {
         this.id = id;
         this.companyId = companyId;
         this.supplierId = supplierId;
@@ -28,8 +31,12 @@ public class Delivery {
         this.status = status;
         this.expectedAt = expectedAt;
         this.createdAt = createdAt;
+        this.receivedQuantity = receivedQuantity;
+        this.receiptReference = receiptReference;
     }
 
+    public Integer getReceivedQuantity() { return receivedQuantity; }
+    public String getReceiptReference() { return receiptReference; }
     public UUID getId() { return id; }
     public UUID getCompanyId() { return companyId; }
     public UUID getSupplierId() { return supplierId; }
