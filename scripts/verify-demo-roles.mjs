@@ -286,7 +286,12 @@ try {
             await row.getByRole('button', { name: 'Add agreed price', exact: true }).click();
             await page.getByLabel('Agreed order total', { exact: true }).fill('88.50');
             await page.getByLabel('Currency code', { exact: true }).fill('USD');
-            await page.getByRole('button', { name: 'Save agreed price', exact: true }).click();
+            const [saved] = await Promise.all([
+                page.waitForResponse(response => new URL(response.url()).pathname === priceRoute
+                    && response.request().method() === 'PUT'),
+                page.getByRole('button', { name: 'Save agreed price', exact: true }).click(),
+            ]);
+            assert.equal(saved.status(), 204, 'Pricing form response');
             await row.getByText('USD', { exact: true }).waitFor();
             const priced = (await list(purchasing, route)).find(entry => entry.id === legacy.id);
             assert.equal(priced.agreedTotal, 88.50);
