@@ -13,4 +13,9 @@ CREATE TABLE IF NOT EXISTS software_requests (
         OR (status <> 'PENDING' AND decided_by IS NOT NULL AND decided_at IS NOT NULL AND decided_by <> employee_id)
     )
 );
+ALTER TABLE software_requests ADD COLUMN IF NOT EXISTS access_status VARCHAR(12)
+    CHECK (access_status IN ('GRANTED', 'REVOKED'));
+ALTER TABLE software_requests ADD COLUMN IF NOT EXISTS access_changed_by UUID;
+ALTER TABLE software_requests ADD COLUMN IF NOT EXISTS access_changed_at TIMESTAMPTZ;
+
 CREATE INDEX IF NOT EXISTS software_requests_company_idx ON software_requests(company_id, requested_at DESC);

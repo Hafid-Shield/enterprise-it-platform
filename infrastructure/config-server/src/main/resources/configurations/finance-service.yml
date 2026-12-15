@@ -20,3 +20,5 @@ company-service:
   url: ${COMPANY_SERVICE_URL:http://localhost:8081}
 purchasing-service:
   url: ${PURCHASING_SERVICE_URL:http://localhost:8085}
+supplier-service:
+  url: ${SUPPLIER_SERVICE_URL:http://localhost:8086}

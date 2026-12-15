@@ -1,5 +1,10 @@
 import { admins, bodyScope, column, date, integer, listTable, purchasing, companyList,
-  Row, Screen, show, staff, update, uuid, value } from './model';
+  Row, RowAction, Screen, show, staff, update, uuid, value } from './model';
+
+const pricingFields = [
+  { name: 'agreedTotal', label: 'Agreed order total', type: 'number' as const, min: '0.01', step: '0.01' },
+  { name: 'currency', label: 'Currency code', maxLength: 3, placeholder: 'USD' },
+];
 
 const decisions = (route: string, roles: typeof admins) => (['APPROVED', 'REJECTED'] as const).map(outcome => ({
   label: outcome === 'APPROVED' ? 'Approve' : 'Reject',
@@ -24,12 +29,21 @@ export const requestScreens: readonly Screen[] = [
           return 'Software request submitted.';
         } },
       { kind: 'table', id: 'my-software-requests', title: 'My software requests',
-        columns: [column('softwareName', 'Software'), column('status', 'Status'),
+        columns: [column('softwareName', 'Software'), column('status', 'Request status'),
+          column('accessStatus', 'Access'),
           date('requestedAt', 'Requested'), date('decidedAt', 'Decided')],
         load: api => api.read('/api/software-requests/mine', api.scope({ employeeId: api.signedIn().employeeId })) },
       listTable('software-queue', 'Software requests', '/api/software-requests',
         [column('softwareName', 'Software'), column('reason', 'Reason'), column('status', 'Status'),
-          date('requestedAt', 'Requested')], admins, decisions('/api/software-requests', admins)),
+          column('accessStatus', 'Access'), date('requestedAt', 'Requested')], admins, [
+          ...decisions('/api/software-requests', admins),
+          { label: 'Record access granted', when: row => row['status'] === 'APPROVED' && row['accessStatus'] !== 'GRANTED',
+            run: update('PUT', row => '/api/software-requests/' + uuid(row) + '/access', 'Access grant recorded.',
+              api => ({ actorId: api.signedIn().employeeId, status: 'GRANTED' })) },
+          { label: 'Record access removed', when: row => row['accessStatus'] === 'GRANTED',
+            run: update('PUT', row => '/api/software-requests/' + uuid(row) + '/access', 'Access removal recorded.',
+              api => ({ actorId: api.signedIn().employeeId, status: 'REVOKED' })) },
+        ]),
     ],
   },
   {
@@ -50,16 +64,21 @@ export const requestScreens: readonly Screen[] = [
       listTable('tickets', 'Support tickets', '/api/support-tickets',
         [column('title', 'Problem'), column('description', 'Description'), column('status', 'Status'),
           column('repairNote', 'Repair note')], admins, [
-          { label: 'Assign technician', roles: admins, when: row => row['status'] === 'OPEN', form: row => ({
-            submitLabel: 'Assign technician',
-            fields: [{ name: 'technicianId', label: 'Technician', choices: async api => (await api.read<Row[]>('/api/companies/' + api.signedIn().companyId + '/technicians'))
-              .map(technician => ({value: uuid(technician), label: show(technician['fullName'])})) }],
-            submit: async (api, input) => {
-              await api.send('PUT', '/api/support-tickets/' + uuid(row) + '/assignment',
-                { technicianId: value(input, 'technicianId') }, api.scope());
-              return 'Technician assigned.';
-            },
-          }) },
+          ...(['OPEN', 'ASSIGNED'] as const).map((status): RowAction => {
+            const label = status === 'OPEN' ? 'Assign technician' : 'Reassign technician';
+            return { label, roles: admins, when: (row: Row) => row['status'] === status, form: (row: Row) => ({
+              submitLabel: label,
+              fields: [{ name: 'technicianId', label: 'Technician', choices: async api =>
+                (await api.read<Row[]>('/api/companies/' + api.signedIn().companyId + '/technicians'))
+                  .filter(technician => technician['id'] !== row['technicianId'])
+                  .map(technician => ({ value: uuid(technician), label: show(technician['fullName']) })) }],
+              submit: async (api, input) => {
+                await api.send('PUT', '/api/support-tickets/' + uuid(row) + '/assignment',
+                  { technicianId: value(input, 'technicianId') }, api.scope());
+                return status === 'OPEN' ? 'Technician assigned.' : 'Technician reassigned.';
+              },
+            }) };
+          }),
         ]),
       { kind: 'table', id: 'assigned-tickets', title: 'My assigned tickets', roles: ['technician'],
         columns: [column('title', 'Problem'), column('description', 'Description'),
@@ -108,17 +127,31 @@ export const requestScreens: readonly Screen[] = [
           { label: 'Create order', roles: purchasing, when: row => row['status'] === 'APPROVED', form: row => ({
             submitLabel: 'Create order', fields: [{ name: 'supplierName', label: 'Supplier',
               choices: async api => (await companyList('/api/suppliers')(api))
-                .map(supplier => ({ value: show(supplier['name']), label: show(supplier['name']) })) }],
+                .map(supplier => ({ value: show(supplier['name']), label: show(supplier['name']) })) },
+              ...pricingFields],
             submit: async (api, input) => {
               await api.send('POST', '/api/purchase-orders', bodyScope(api, {
                 requestId: uuid(row), supplierName: value(input, 'supplierName'),
+                agreedTotal: value(input, 'agreedTotal'), currency: value(input, 'currency').toUpperCase(),
               }));
               return 'Purchase order created.';
             },
           }) }]),
       listTable('orders', 'Purchase orders', '/api/purchase-orders',
         [column('itemName', 'Item'), column('quantity', 'Quantity'), column('supplierName', 'Supplier'),
-          date('createdAt', 'Ordered')], ['company-admin', 'purchasing', 'finance']),
+          column('agreedTotal', 'Agreed total'), column('currency', 'Currency'), date('createdAt', 'Ordered')], ['company-admin', 'purchasing', 'finance'], [
+          { label: 'Add agreed price', roles: purchasing,
+            when: row => row['agreedTotal'] == null && row['currency'] == null,
+            form: row => ({
+              submitLabel: 'Save agreed price', fields: pricingFields,
+              submit: async (api, input) => {
+                await api.send('PUT', '/api/purchase-orders/' + uuid(row) + '/pricing', {
+                  agreedTotal: value(input, 'agreedTotal'), currency: value(input, 'currency').toUpperCase(),
+                }, api.scope());
+                return 'Agreed order price saved.';
+              },
+            }) },
+        ]),
     ],
   },
 ];

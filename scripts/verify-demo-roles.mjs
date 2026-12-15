@@ -160,7 +160,7 @@ try {
         assert.equal((await list(admin, resource + '/history')).length, 2);
     });
 
-    await check('Employee requests software and admin decides', async () => {
+    await check('Employee requests software and admin records access changes', async () => {
         const softwareName = 'QA software ' + stamp, route = '/api/software-requests';
         await call(employee, 'POST', route, { data: { ...inbox(employee), softwareName, reason: 'Role test' } });
         const record = (await list(admin, route)).find(row => row.softwareName === softwareName);
@@ -176,6 +176,19 @@ try {
         await ownRequests.getByRole('row').filter({ hasText: softwareName })
             .getByText('APPROVED', { exact: true }).waitFor();
         const mine = route + '/mine';
+        const access = route + '/' + record.id + '/access';
+        await call(employee, 'PUT', access, { query: scope(employee),
+            data: { actorId: employee.employeeId, status: 'GRANTED' }, status: 403 });
+        await call(admin, 'PUT', access, { query: scope(admin),
+            data: { actorId: employee.employeeId, status: 'GRANTED' }, status: 403 });
+        await call(beta, 'PUT', access, { query: scope(admin),
+            data: { actorId: beta.employeeId, status: 'GRANTED' }, status: 403 });
+        await call(admin, 'PUT', access, { query: scope(admin), data: { actorId: admin.employeeId, status: 'REVOKED' }, status: 409 });
+        for (const status of ['GRANTED', 'REVOKED']) {
+            await call(admin, 'PUT', access, { query: scope(admin), data: { actorId: admin.employeeId, status } });
+            await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+            await ownRequests.getByRole('row').filter({ hasText: softwareName }).getByText(status, { exact: true }).waitFor();
+        }
         assert(!(await list(hr, mine, inbox(hr))).some(row => row.id === record.id));
         await call(hr, 'GET', mine, { query: { ...scope(hr), employeeId: employee.employeeId }, status: 403 });
         await call(beta, 'GET', mine, { query: inbox(employee), status: 403 });
@@ -193,12 +206,46 @@ try {
             query: scope(admin), data: { technicianId: technician.employeeId }
         });
         assert((await list(technician, route + '/assigned', inbox(technician))).some(row => row.id === ticket.id));
+        const department = (await list(admin, '/api/companies/' + admin.companyId + '/departments', {}))[0];
+        const created = await call(admin, 'POST', '/api/employees', {
+            data: { ...scope(admin), departmentId: department.id, fullName: 'QA relief technician ' + stamp,
+                jobTitle: 'Technician', supportTechnician: true }
+        });
+        const relief = (await created.json()).id;
+        const assignment = route + '/' + ticket.id + '/assignment';
+        await call(admin, 'PUT', assignment, {
+            query: scope(admin), data: { technicianId: employee.employeeId }, status: 409
+        });
+        const adminPage = admin.page;
+        await adminPage.getByRole('button', { name: 'IT support', exact: true }).click();
+        await adminPage.getByRole('button', { name: 'Refresh', exact: true }).click();
+        const adminRow = adminPage.getByRole('table', { name: 'Support tickets', exact: true })
+            .getByRole('row').filter({ hasText: title });
+        const action = adminPage.getByRole('region', { name: 'Selected action' });
+        async function reassign(employeeId) {
+            await adminRow.getByRole('button', { name: 'Reassign technician' }).click();
+            await action.getByLabel('Technician').selectOption(employeeId);
+            await action.getByRole('button', { name: 'Reassign technician' }).click();
+            await adminPage.getByText('Technician reassigned.', { exact: true }).waitFor();
+        }
+        await reassign(relief);
+        assert((await list(admin, route)).some(row => row.id === ticket.id && row.technicianId === relief));
+        assert(!(await list(technician, route + '/assigned', inbox(technician))).some(row => row.id === ticket.id));
+        await call(technician, 'PUT', route + '/' + ticket.id + '/repair', {
+            query: scope(technician), data: { technicianId: technician.employeeId, note: 'Former technician attempt' }, status: 409
+        });
+        await reassign(technician.employeeId);
+        assert((await list(technician, route + '/assigned', inbox(technician))).some(row => row.id === ticket.id));
         await call(technician, 'PUT', route + '/' + ticket.id + '/repair', {
             query: scope(technician), data: { technicianId: technician.employeeId, note: 'Replaced the faulty adapter.' }
         });
         const repaired = (await list(technician, route + '/assigned', inbox(technician))).find(row => row.id === ticket.id);
         assert.equal(repaired?.status, 'RESOLVED');
         assert.equal(repaired.repairNote, 'Replaced the faulty adapter.');
+        await call(admin, 'PUT', assignment, {
+            query: scope(admin), data: { technicianId: relief }, status: 409
+        });
+        await call(admin, 'PUT', '/api/employees/' + relief + '/deactivation', { query: scope(admin) });
         const mine = route + '/mine';
         const page = employee.page;
         await page.getByRole('button', { name: 'IT support', exact: true }).click();
@@ -221,8 +268,39 @@ try {
         assert((await list(employee, '/api/notifications', inbox(employee))).some(row => row.id === notification.id && row.status === 'READ'));
     });
 
-    let order;
-    await check('Purchasing approves a request, creates an order, and records supplier delivery', async () => {
+    const legacyOrderId = process.env.ENTERPRISE_IT_LEGACY_ORDER_ID;
+    if (legacyOrderId) {
+        await check('Purchasing fills missing legacy pricing once', async () => {
+            const route = '/api/purchase-orders';
+            const legacy = (await list(purchasing, route)).find(row => row.id === legacyOrderId);
+            assert(legacy && legacy.agreedTotal === null && legacy.currency === null);
+            const priceRoute = route + '/' + legacy.id + '/pricing';
+            const data = { agreedTotal: 88.50, currency: 'USD' };
+            await call(finance, 'PUT', priceRoute, { query: scope(finance), data, status: 403 });
+            await call(beta, 'PUT', priceRoute, { query: scope(beta), data, status: 404 });
+
+            const page = purchasing.page;
+            await page.getByRole('button', { name: 'Purchasing', exact: true }).click();
+            const row = page.getByRole('table', { name: 'Purchase orders', exact: true })
+                .getByRole('row').filter({ has: page.getByText(legacy.itemName, { exact: true }) });
+            await row.getByRole('button', { name: 'Add agreed price', exact: true }).click();
+            await page.getByLabel('Agreed order total', { exact: true }).fill('88.50');
+            await page.getByLabel('Currency code', { exact: true }).fill('USD');
+            const [saved] = await Promise.all([
+                page.waitForResponse(response => new URL(response.url()).pathname === priceRoute
+                    && response.request().method() === 'PUT'),
+                page.getByRole('button', { name: 'Save agreed price', exact: true }).click(),
+            ]);
+            assert.equal(saved.status(), 204, 'Pricing form response');
+            await row.getByText('USD', { exact: true }).waitFor();
+            const priced = (await list(purchasing, route)).find(entry => entry.id === legacy.id);
+            assert.equal(priced.agreedTotal, 88.50);
+            await call(purchasing, 'PUT', priceRoute, { query: scope(purchasing), data, status: 409 });
+        });
+    }
+
+    let order, delivery;
+    await check('Purchasing approves a request and creates a priced order', async () => {
         const itemName = 'QA purchase ' + stamp, route = '/api/purchase-requests';
         const supplierName = 'QA Supplier ' + stamp;
         await call(employee, 'POST', route, {
@@ -237,35 +315,76 @@ try {
         const supplier = (await list(purchasing, '/api/suppliers')).find(row => row.name === supplierName);
         assert(supplier);
         order = await (await call(purchasing, 'POST', '/api/purchase-orders', {
-            data: { ...scope(purchasing), requestId: request.id, supplierName }
+            data: { ...scope(purchasing), requestId: request.id, supplierName, agreedTotal: 129.95, currency: 'USD' }
         })).json();
         assert(order.id);
-        await call(purchasing, 'POST', '/api/supplier-deliveries', {
-            data: { ...scope(purchasing), supplierId: supplier.id, orderId: order.id, status: 'DELIVERED', expectedAt: new Date().toISOString() }
-        });
-        assert((await list(purchasing, '/api/supplier-deliveries')).some(row => row.orderId === order.id && row.status === 'DELIVERED'));
+        assert.equal(order.agreedTotal, 129.95);
+        assert.equal(order.currency, 'USD');
+        delivery = { ...scope(purchasing), supplierId: supplier.id, orderId: order.id,
+            status: 'DELIVERED', expectedAt: new Date().toISOString() };
     });
 
-    await check('Finance records, approves, and marks an invoice paid', async () => {
+    await check('Finance refuses invalid invoices and pays a matching delivered order', async () => {
         assert(order, 'Purchase order fixture was not created');
         const route = '/api/invoices', invoiceNumber = 'QA-' + stamp;
         await call(finance, 'POST', route, { data: { ...scope(finance), orderId: order.id, invoiceNumber, amount: 129.95, currency: 'USD' } });
         const invoice = (await list(finance, route)).find(row => row.invoiceNumber === invoiceNumber);
         assert(invoice);
-        await call(finance, 'PUT', route + '/' + invoice.id + '/approval', { query: scope(finance) });
+        const approve = id => route + '/' + id + '/approval';
+        await call(finance, 'PUT', approve(invoice.id), { query: scope(finance), status: 409 });
+        assert((await list(finance, route)).some(row => row.id === invoice.id && row.status === 'PENDING'));
+
+        await call(purchasing, 'POST', '/api/supplier-deliveries', { data: delivery });
+        for (const [suffix, amount, currency] of [['amount', 130, 'USD'], ['currency', 129.95, 'EUR']]) {
+            const number = invoiceNumber + '-' + suffix;
+            await call(finance, 'POST', route, { data: { ...scope(finance), orderId: order.id, invoiceNumber: number, amount, currency } });
+            const mismatch = (await list(finance, route)).find(row => row.invoiceNumber === number);
+            assert(mismatch);
+            await call(finance, 'PUT', approve(mismatch.id), { query: scope(finance), status: 409 });
+            assert((await list(finance, route)).some(row => row.id === mismatch.id && row.status === 'PENDING'));
+        }
+        await call(finance, 'PUT', approve(invoice.id), { query: scope(finance) });
         await call(finance, 'PUT', route + '/' + invoice.id + '/payment', { query: scope(finance) });
         assert((await list(finance, route)).some(row => row.id === invoice.id && row.status === 'PAID'));
+        const pdfRoute = route + '/' + invoice.id + '/pdf';
+        const pdf = await call(finance, 'GET', pdfRoute, { query: scope(finance) });
+        assert.match(pdf.headers()['content-type'], /^application\/pdf/);
+        assert.equal((await pdf.body()).subarray(0, 5).toString(), '%PDF-');
+        await call(employee, 'GET', pdfRoute, { query: scope(employee), status: 403 });
+        await call(beta, 'GET', pdfRoute, { query: scope(beta), status: 404 });
+        const page = finance.page;
+        await page.getByRole('button', { name: 'Finance', exact: true }).click();
+        const invoiceRow = page.getByRole('table', { name: 'Invoices', exact: true })
+            .getByRole('row').filter({ has: page.getByText(invoiceNumber, { exact: true }) });
+        const [download] = await Promise.all([
+            page.waitForEvent('download'),
+            invoiceRow.getByRole('button', { name: 'Download PDF' }).click(),
+        ]);
+        assert.equal(download.suggestedFilename(), 'invoice-' + invoice.id + '.pdf');
     });
 
-    await check('Auditor reads audit history and downloads an uploaded document', async () => {
+    await check('Auditor sees successful changes from their own company and downloads a document', async () => {
         const filename = 'qa-' + stamp + '.txt', body = 'Enterprise IT QA attachment ' + stamp;
-        assert(Array.isArray(await list(auditor, '/api/audit-events')));
+        const auditRoute = '/api/audit-events';
+        const previous = new Set((await list(auditor, auditRoute)).map(row => row.id));
+        await call(employee, 'POST', '/api/documents', { data: { ...scope(employee), filename }, status: 403 });
         await call(admin, 'POST', '/api/documents', { data: { ...scope(admin), filename, contentBase64: Buffer.from(body).toString('base64') } });
         const document = (await list(auditor, '/api/documents')).find(row => row.filename === filename);
         assert(document);
         const route = '/api/documents/' + document.id + '/content';
         assert.equal(await (await call(auditor, 'GET', route, { query: scope(auditor) })).text(), body);
         await call(beta, 'GET', route, { query: scope(beta), status: 404 });
+
+        const events = (await list(auditor, auditRoute)).filter(row => !previous.has(row.id));
+        const upload = events.find(row => row.action === 'POST_DOCUMENTS' && row.actorId === admin.employeeId);
+        assert(upload, 'Successful upload should be logged under the signed-in admin');
+        assert(!events.some(row => row.action === 'POST_DOCUMENTS' && row.actorId === employee.employeeId));
+        assert(!(await list(beta, auditRoute)).some(row => row.id === upload.id));
+        await call(admin, 'POST', auditRoute, { data: { ...scope(admin) }, status: 403 });
+        const page = auditor.page;
+        await page.getByRole('button', { name: 'Audit', exact: true }).click();
+        await page.getByRole('table', { name: 'Company audit log', exact: true })
+            .getByText('POST_DOCUMENTS', { exact: true }).first().waitFor();
     });
 
     await check('Every account is denied a company it does not belong to', async () => {

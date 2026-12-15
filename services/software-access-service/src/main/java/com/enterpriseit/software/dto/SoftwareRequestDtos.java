@@ -12,5 +12,9 @@ public final class SoftwareRequestDtos {
                              @NotBlank @Size(max = 500) String reason) {}
     public record Decision(@NotNull UUID reviewerId, @NotNull Outcome outcome) {}
     public enum Outcome { APPROVED, REJECTED }
-    public record View(UUID id, UUID employeeId, String softwareName, String reason, String status, OffsetDateTime requestedAt, UUID decidedBy, OffsetDateTime decidedAt) {}
+    public record AccessChange(@NotNull UUID actorId, @NotNull AccessStatus status) {}
+    public enum AccessStatus { GRANTED, REVOKED }
+
+    public record View(UUID id, UUID employeeId, String softwareName, String reason, String status, OffsetDateTime requestedAt, UUID decidedBy, OffsetDateTime decidedAt,
+                       String accessStatus, UUID accessChangedBy, OffsetDateTime accessChangedAt) {}
 }

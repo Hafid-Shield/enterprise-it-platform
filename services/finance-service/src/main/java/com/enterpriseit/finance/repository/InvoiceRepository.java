@@ -10,6 +10,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
     List<Invoice> findAllByCompanyIdOrderByCreatedAtDescIdAsc(UUID companyId);
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Invoice> findByCompanyIdAndId(UUID companyId, UUID id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Invoice> findForUpdateByCompanyIdAndId(UUID companyId, UUID id);
 }

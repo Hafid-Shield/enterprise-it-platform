@@ -6,6 +6,6 @@ INSERT INTO purchase_requests (id, company_id, employee_id, item_name, quantity,
     ('44000000-0000-4000-8000-000000000004', '10000000-0000-4000-8000-000000000002', '30000000-0000-4000-8000-000000000007', 'Beta demo webcam', 1, 'Replace a meeting webcam', 'PENDING', CURRENT_TIMESTAMP, NULL, NULL)
 ON CONFLICT DO NOTHING;
 
-INSERT INTO purchase_orders (id, company_id, request_id, supplier_name, item_name, quantity, created_at) VALUES
-    ('45000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', '44000000-0000-4000-8000-000000000003', 'Demo North Office', 'Demo laptop dock', 2, CURRENT_TIMESTAMP - INTERVAL '2 days')
+INSERT INTO purchase_orders (id, company_id, request_id, supplier_name, item_name, quantity, agreed_total, currency, created_at) VALUES
+    ('45000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', '44000000-0000-4000-8000-000000000003', 'Demo North Office', 'Demo laptop dock', 2, 189.50, 'USD', CURRENT_TIMESTAMP - INTERVAL '2 days')
 ON CONFLICT DO NOTHING;

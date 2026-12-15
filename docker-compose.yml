@@ -49,6 +49,8 @@ services:
       dockerfile: infrastructure/api-gateway/Dockerfile
     environment:
       KEYCLOAK_BACKCHANNEL: http://keycloak:8080/realms/enterprise-it
+      AUDIT_SERVICE_URL: http://audit-service:8090
+      AUDIT_INGEST_KEY: ${AUDIT_INGEST_KEY:-local-audit-ingest-demo}
       CONFIG_SERVER_URL: http://config-server:8888
       EUREKA_URL: http://discovery-service:8761/eureka/
     depends_on:
@@ -347,6 +349,7 @@ services:
       EUREKA_INSTANCE_INSTANCEID: finance-service
       COMPANY_SERVICE_URL: http://company-employee-service:8081
       PURCHASING_SERVICE_URL: http://purchasing-service:8085
+      SUPPLIER_SERVICE_URL: http://supplier-service:8086
       FINANCE_DB_URL: jdbc:postgresql://finance-db:5432/finance
       FINANCE_DB_USER: finance_app
       FINANCE_DB_PASSWORD: ${FINANCE_DB_PASSWORD:-local-finance-dev}
@@ -466,6 +469,7 @@ services:
       EUREKA_INSTANCE_HOSTNAME: audit-service
       EUREKA_INSTANCE_INSTANCEID: audit-service
       COMPANY_SERVICE_URL: http://company-employee-service:8081
+      AUDIT_INGEST_KEY: ${AUDIT_INGEST_KEY:-local-audit-ingest-demo}
       AUDIT_DB_URL: jdbc:postgresql://audit-db:5432/audit
       AUDIT_DB_USER: audit_app
       AUDIT_DB_PASSWORD: ${AUDIT_DB_PASSWORD:-local-audit-dev}

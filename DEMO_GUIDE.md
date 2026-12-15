@@ -38,16 +38,16 @@ If the reviewer row still says **PENDING**, the rejection was not saved. Read th
 |---|---|---|
 | Company & employees | `alpha-hr` | Add **Demo Facilities**, then add a fictional employee using the department picker. The employee appears in the directory. |
 | Equipment | `alpha-admin` | Assign **ALPHA-DEMO-02** to **alpha-employee**, open **History**, then return it. The asset is available, and history records both actions. |
-| Software access | `alpha-admin` | Approve the preloaded **Demo IntelliJ IDEA** request or a new request from the employee. Its status becomes **APPROVED**. |
+| Software access | `alpha-admin` | Approve a new software request. Select **Record access granted**, then **Record access removed**. The employee sees both changes in **My software requests**. These buttons record work done by IT. |
 | IT support | `alpha-admin`, then `alpha-technician` | Assign **Demo monitor stays dark** to **alpha-technician**. As that technician, choose **Record repair**, enter a note, and resolve it. |
-| Purchasing | `alpha-purchasing` | Approve a pending request and choose **Create order** with **Demo North Office**. A second order for the same request should be refused. |
-| Suppliers | `alpha-purchasing` | Find **Demo North Office** and choose **View orders**. Record a delivery update for the dock order. |
-| Finance | `alpha-finance` | Approve **DEMO-INV-101**, then select **Mark paid**. Its status becomes **PAID**. Before approval, the pay action should not be available. |
+| Purchasing | `alpha-purchasing` | Approve a new request and choose **Create order** with **Demo North Office**. Enter an agreed total of **129.95** and currency **USD**. A second order for the same request should be refused. For an older order missing its price, use **Add agreed price** in **Purchase orders**. |
+| Suppliers | `alpha-purchasing` | Find **Demo North Office** and choose **View orders**. Record a **Delivered** update for the order you just created. |
+| Finance | `alpha-finance` | Record an invoice for that order with **129.95 USD**. Approve it, select **Mark paid**, then choose **Download PDF**. The PDF shows the invoice number, total, and **PAID** status. An invoice with a different amount stays pending. |
 | Documents | `alpha-auditor` | Download **demo-dock-invoice.txt**. As admin, upload a small sample file and download it again. |
 | Notifications | `alpha-employee` | Follow the rejection test above, then mark the message read. |
-| Audit | `alpha-auditor` | Find the seeded purchase approval and equipment assignment. Audit is read-only in the browser. The demo does not automatically log every action. |
+| Audit | `alpha-auditor` | Make a change as an admin, such as uploading a document. Sign in as the auditor and look for the corresponding action and actor in the audit log. |
 
-The demo records payment status without transferring money. Purchase decisions generate in-app notifications. Email and automatic audit collection are separate, unfinished features.
+The demo records payment status without transferring money. Purchase decisions generate in-app notifications. Email delivery is a separate feature. Successful changes sent through the gateway appear in Audit. If the Audit service cannot save an event after a retry, the gateway reports it in its service logs.
 
 ## Repeat the role and company checks
 

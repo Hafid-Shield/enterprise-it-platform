@@ -37,19 +37,34 @@ public class InvoiceService {
         return records.findAllByCompanyIdOrderByCreatedAtDescIdAsc(companyId).stream().map(InvoiceService::view).toList();
     }
 
+    public View find(UUID companyId, UUID id) {
+        return records.findByCompanyIdAndId(companyId, id).map(InvoiceService::view)
+                .orElseThrow(() -> new ServiceFailure(ServiceFailure.Kind.NOT_FOUND, "Invoice not found"));
+    }
+
     @Transactional
     public void approve(UUID companyId, UUID id) {
-        Invoice item = records.findByCompanyIdAndId(companyId, id)
+        Invoice item = records.findForUpdateByCompanyIdAndId(companyId, id)
                 .orElseThrow(() -> new ServiceFailure(ServiceFailure.Kind.NOT_FOUND, "Invoice not found"));
         if (!"PENDING".equals(item.getStatus())) {
             throw new ServiceFailure(ServiceFailure.Kind.CONFLICT, "Invalid invoice status");
+        }
+        DirectoryClient.Order order = directory.requireOrder(companyId, item.getOrderId());
+        if (order.agreedTotal() == null || order.currency() == null) {
+            throw new ServiceFailure(ServiceFailure.Kind.CONFLICT, "Purchase order has no agreed total or currency");
+        }
+        if (order.agreedTotal().compareTo(item.getAmount()) != 0 || !order.currency().equals(item.getCurrency())) {
+            throw new ServiceFailure(ServiceFailure.Kind.CONFLICT, "Invoice amount and currency must match the purchase order");
+        }
+        if (!directory.hasDeliveredOrder(companyId, order.id())) {
+            throw new ServiceFailure(ServiceFailure.Kind.CONFLICT, "Delivery must be marked delivered before approval");
         }
         item.transition("APPROVED", now());
     }
 
     @Transactional
     public void pay(UUID companyId, UUID id) {
-        Invoice item = records.findByCompanyIdAndId(companyId, id)
+        Invoice item = records.findForUpdateByCompanyIdAndId(companyId, id)
                 .orElseThrow(() -> new ServiceFailure(ServiceFailure.Kind.NOT_FOUND, "Invoice not found"));
         if (!"APPROVED".equals(item.getStatus())) {
             throw new ServiceFailure(ServiceFailure.Kind.CONFLICT, "Invalid invoice status");

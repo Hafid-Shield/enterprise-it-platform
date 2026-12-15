@@ -17,6 +17,9 @@ public class SoftwareRequest {
     private OffsetDateTime requestedAt;
     private UUID decidedBy;
     private OffsetDateTime decidedAt;
+    private String accessStatus;
+    private UUID accessChangedBy;
+    private OffsetDateTime accessChangedAt;
 
     protected SoftwareRequest() {}
 
@@ -36,6 +39,15 @@ public class SoftwareRequest {
         decidedAt = time;
     }
 
+    public void recordAccess(String result, UUID actorId, OffsetDateTime time) {
+        accessStatus = result;
+        accessChangedBy = actorId;
+        accessChangedAt = time;
+    }
+
+    public String getAccessStatus() { return accessStatus; }
+    public UUID getAccessChangedBy() { return accessChangedBy; }
+    public OffsetDateTime getAccessChangedAt() { return accessChangedAt; }
     public UUID getId() { return id; }
     public UUID getCompanyId() { return companyId; }
     public UUID getEmployeeId() { return employeeId; }

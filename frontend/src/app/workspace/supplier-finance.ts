@@ -74,6 +74,12 @@ export const supplierFinanceScreens: readonly Screen[] = [
       listTable('invoices', 'Invoices', '/api/invoices',
         [column('invoiceNumber', 'Invoice'), column('amount', 'Amount'), column('currency', 'Currency'),
           column('status', 'Status'), date('paidAt', 'Paid')], finance, [
+          { label: 'Download PDF', run: async (api, row) => {
+            const link = document.createElement('a');
+            link.href = '/api/invoices/' + uuid(row) + '/pdf?' + api.scope().toString();
+            link.click();
+            return 'Invoice PDF requested.';
+          } },
           { label: 'Approve invoice', when: row => row['status'] === 'PENDING',
             run: update('PUT', row => '/api/invoices/' + uuid(row) + '/approval', 'Invoice approved.') },
           { label: 'Mark paid', when: row => row['status'] === 'APPROVED',
