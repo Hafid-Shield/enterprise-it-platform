@@ -152,8 +152,8 @@ try {
                     await page.locator('#password').fill(password);
                     await page.locator('#kc-login').click();
                     if (page.url().includes('/realms/enterprise-it/login-actions/')) {
-                        const error = await page.locator('#input-error, #input-error-username, .alert-error').allTextContents();
-                        assert(error.some(text => /disabled|invalid/i.test(text)), error.join(' '));
+                        const error = await page.locator('body').innerText();
+                        assert.match(error, /account[^\n]*disabled|invalid username or password/i, 'Keycloak must show a sign-in error');
                         return;
                     }
                 } finally {
