@@ -12,6 +12,7 @@ assert(password, 'Set ENTERPRISE_IT_DEMO_PASSWORD to the local demo password fro
 const stamp = randomUUID().slice(0, 8);
 const browser = await chromium.launch({ executablePath: process.env.ENTERPRISE_IT_BROWSER });
 const failures = [];
+let executedChecks = 0;
 
 async function login(role) {
     const context = await browser.newContext();
@@ -44,6 +45,9 @@ async function list(user, route, query = scope(user)) {
     return (await call(user, 'GET', route, { query })).json();
 }
 async function check(name, test) {
+    const filter = process.env.ENTERPRISE_IT_TEST_FILTER;
+    if (filter && !name.includes(filter)) return;
+    executedChecks++;
     try { await test(); console.log('PASS ' + name); }
     catch (error) { failures.push(name); console.error('FAIL ' + name + ': ' + error.message); }
 }
@@ -165,6 +169,16 @@ try {
             query: scope(admin), data: { reviewerId: admin.employeeId, outcome: 'APPROVED' }
         });
         assert((await list(admin, route)).some(row => row.id === record.id && row.status === 'APPROVED'));
+        const page = employee.page;
+        await page.getByRole('button', { name: 'Software access', exact: true }).click();
+        await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+        const ownRequests = page.getByRole('table', { name: 'My software requests', exact: true });
+        await ownRequests.getByRole('row').filter({ hasText: softwareName })
+            .getByText('APPROVED', { exact: true }).waitFor();
+        const mine = route + '/mine';
+        assert(!(await list(hr, mine, inbox(hr))).some(row => row.id === record.id));
+        await call(hr, 'GET', mine, { query: { ...scope(hr), employeeId: employee.employeeId }, status: 403 });
+        await call(beta, 'GET', mine, { query: inbox(employee), status: 403 });
     });
 
     await check('Employee reports, admin assigns, technician repairs, employee reads notification', async () => {
@@ -277,6 +291,7 @@ try {
         await call(employee, 'GET', '/api/notifications', { query: { ...scope(employee), employeeId: hr.employeeId }, status: 403 });
     });
 
+    assert(executedChecks > 0, 'No checks matched the test filter');
     assert.equal(failures.length, 0, failures.join(', '));
 } finally {
     await browser.close();
