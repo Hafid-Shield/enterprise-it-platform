@@ -49,6 +49,7 @@ services:
       dockerfile: infrastructure/api-gateway/Dockerfile
     environment:
       KEYCLOAK_BACKCHANNEL: http://keycloak:8080/realms/enterprise-it
+      COMPANY_SERVICE_URL: http://company-employee-service:8081
       AUDIT_SERVICE_URL: http://audit-service:8090
       AUDIT_INGEST_KEY: ${AUDIT_INGEST_KEY:-local-audit-ingest-demo}
       CONFIG_SERVER_URL: http://config-server:8888
@@ -108,6 +109,8 @@ services:
       EUREKA_URL: http://discovery-service:8761/eureka/
       EUREKA_INSTANCE_HOSTNAME: company-employee-service
       EUREKA_INSTANCE_INSTANCEID: company-employee-service
+      KEYCLOAK_ADMIN_URL: http://keycloak:8080
+      KEYCLOAK_OFFBOARDING_SECRET: ${KEYCLOAK_OFFBOARDING_SECRET:-local-offboarding-demo}
       COMPANY_DB_URL: jdbc:postgresql://company-db:5432/company_employee
       COMPANY_DB_USER: company_app
       SPRING_SQL_INIT_DATA_LOCATIONS: classpath:demo-data.sql
@@ -489,6 +492,8 @@ services:
       retries: 36
     image: quay.io/keycloak/keycloak:26.8.2
     command: ["start-dev", "--import-realm", "--hostname=http://localhost:8180"]
+    environment:
+      KEYCLOAK_OFFBOARDING_SECRET: ${KEYCLOAK_OFFBOARDING_SECRET:-local-offboarding-demo}
     ports:
       - "127.0.0.1:8180:8080"
     volumes:

@@ -13,6 +13,12 @@ Run `docker compose up --build` from the repository root.
 
 Run `docker compose down` to stop the services.
 
+## Keycloak account deactivation
+
+HR marks an employee inactive in Enterprise IT. The gateway checks that status on every protected request. A background task in the Company & Employee service disables the matching Keycloak account and ends its Keycloak sessions. It matches both the company ID and employee ID and retries if Keycloak is unavailable.
+
+A new local Docker Compose installation imports the `enterprise-it-offboarding` service account. For an existing Keycloak realm, use its admin console to create an OpenID Connect client with that name. Enable client authentication and service accounts, and disable the interactive flows. In the client's **Service account roles** tab, assign `manage-users` and `query-users` from the `realm-management` client. Set `KEYCLOAK_OFFBOARDING_SECRET` to the client secret before starting Compose. The built-in Compose secret is for the local demo.
+
 ## Sign in and try it
 
 For preloaded sample data and a walkthrough for every role, see [the demo guide](DEMO_GUIDE.md).

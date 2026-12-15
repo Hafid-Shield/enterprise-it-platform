@@ -21,7 +21,14 @@ class TenantAuthorizationFilterTest {
     private static final String BETA = "10000000-0000-4000-8000-000000000002";
     private static final String EMPLOYEE = "30000000-0000-4000-8000-000000000002";
     private static final String OTHER = "30000000-0000-4000-8000-000000000003";
-    private final TenantAuthorizationFilter filter = new TenantAuthorizationFilter(new ObjectMapper());
+    private final TenantAuthorizationFilter filter = new TenantAuthorizationFilter(new ObjectMapper(), activeDirectory());
+
+    private static EmployeeActivity activeDirectory() {
+        var directory = org.mockito.Mockito.mock(EmployeeActivity.class);
+        org.mockito.Mockito.when(directory.isActive(org.mockito.ArgumentMatchers.any()))
+                .thenReturn(reactor.core.publisher.Mono.just(true));
+        return directory;
+    }
 
     @Test
     void financeCanAccessOwnCompanyInvoices() {

@@ -94,6 +94,11 @@ class CompanyEmployeeController {
         service.verifyEmployee(companyId, employeeId);
     }
 
+    @GetMapping("/companies/{companyId}/employees/{employeeId}/activity")
+    boolean isEmployeeActive(@PathVariable UUID companyId, @PathVariable UUID employeeId) {
+        return service.isEmployeeActive(companyId, employeeId);
+    }
+
     @ExceptionHandler(RecordNotFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
     void handleMissingRecord(RecordNotFoundException exception) {}

@@ -28,7 +28,10 @@ final class TenantAuthorizationFilter implements WebFilter {
             java.util.regex.Pattern.compile("/ui/[A-Za-z0-9][A-Za-z0-9._-]*\\.(js|css)");
     private final ObjectMapper strictJson;
 
-    TenantAuthorizationFilter(ObjectMapper mapper) {
+    private final EmployeeActivity activity;
+
+    TenantAuthorizationFilter(ObjectMapper mapper, EmployeeActivity activity) {
+        this.activity = activity;
         strictJson = mapper.copy()
                 .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
                 .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
@@ -38,13 +41,19 @@ final class TenantAuthorizationFilter implements WebFilter {
     public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {
         var request = exchange.getRequest();
         String rawPath = request.getURI().getRawPath();
-        if (UI_ASSET.matcher(rawPath).matches() || java.util.Set.of("/", "/index.html", "/session",
+        if (UI_ASSET.matcher(rawPath).matches() || java.util.Set.of("/", "/index.html",
                 "/oauth2/authorization/keycloak", "/login/oauth2/code/keycloak", "/logout").contains(rawPath)) {
             return chain.filter(exchange);
         }
         return exchange.getPrincipal().ofType(Authentication.class)
                 .flatMap(authentication -> Mono.justOrEmpty(identity(authentication)))
-                .flatMap(identity -> {
+                .flatMap(identity -> activity.isActive(identity).flatMap(active -> {
+                    if (!active) {
+                        return Mono.just(new CheckedRequest(null, HttpStatus.FORBIDDEN));
+                    }
+                    if ("/session".equals(rawPath)) {
+                        return Mono.just(new CheckedRequest(exchange, null));
+                    }
                     var rule = TenantPolicy.authorize(request.getMethod(), request.getURI().getRawPath(),
                             request.getQueryParams(), identity);
                     if (rule == null) {
@@ -62,7 +71,7 @@ final class TenantAuthorizationFilter implements WebFilter {
                             .defaultIfEmpty(new CheckedRequest(null, HttpStatus.BAD_REQUEST))
                             .onErrorResume(DataBufferLimitException.class, ignored ->
                                     Mono.just(new CheckedRequest(null, HttpStatus.PAYLOAD_TOO_LARGE)));
-                })
+                }))
                 .defaultIfEmpty(new CheckedRequest(null, HttpStatus.FORBIDDEN))
                 .flatMap(checked -> {
                     if (checked.status() == null) {

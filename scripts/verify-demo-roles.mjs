@@ -133,6 +133,40 @@ try {
         await call(hr, 'PUT', employeePath, { query: scope(hr), data: changes[0][1], status: 409 });
     });
 
+    if (process.env.ENTERPRISE_IT_OFFBOARDING_LOGIN) {
+        await check('HR deactivation blocks existing access and fresh Keycloak login', async () => {
+            const username = process.env.ENTERPRISE_IT_OFFBOARDING_LOGIN;
+            const departing = await login(username);
+            const route = '/api/employees/' + departing.employeeId + '/deactivation';
+            await call(hr, 'PUT', route, { query: scope(hr) });
+            await call(departing, 'GET', '/session', { status: 403 });
+            await call(departing, 'GET', '/api/companies/' + departing.companyId, { status: 403 });
+
+            const context = await browser.newContext();
+            try {
+                const page = await context.newPage();
+                await page.goto(base);
+                await page.getByRole('link', { name: 'Sign in with Keycloak' }).click();
+                for (let attempt = 0; attempt < 12; attempt++) {
+                    await page.locator('#username').fill(username);
+                    await page.locator('#password').fill(password);
+                    await page.locator('#kc-login').click();
+                    if (page.url().includes('/realms/enterprise-it/login-actions/')) {
+                        const error = await page.locator('#input-error, #input-error-username, .alert-error').allTextContents();
+                        assert(error.some(text => /disabled|invalid/i.test(text)), error.join(' '));
+                        return;
+                    }
+                    await wait(3000);
+                    await page.goto(base);
+                    await page.getByRole('link', { name: 'Sign in with Keycloak' }).click();
+                }
+                assert.fail('Fresh authentication still succeeded in Keycloak');
+            } finally {
+                await context.close();
+            }
+        });
+    }
+
     await check('Admin assigns and returns equipment with history', async () => {
         const assetTag = 'QA-' + stamp;
         await call(admin, 'POST', '/api/equipment', { data: { ...scope(admin), assetTag, name: 'QA laptop' } });

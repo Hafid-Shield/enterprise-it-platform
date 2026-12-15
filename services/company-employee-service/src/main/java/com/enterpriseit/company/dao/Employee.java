@@ -1,6 +1,7 @@
 package com.enterpriseit.company.dao;
 
 import jakarta.persistence.*;
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Entity
@@ -15,6 +16,8 @@ public class Employee {
 
     private boolean supportTechnician;
     private boolean active = true;
+    private boolean keycloakSynced;
+    private OffsetDateTime keycloakRetryAt = OffsetDateTime.now();
 
     public void edit(String fullName, String jobTitle) {
         this.fullName = fullName;

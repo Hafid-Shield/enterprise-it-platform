@@ -128,6 +128,10 @@ public class CompanyEmployeeService {
         }
     }
 
+    public boolean isEmployeeActive(UUID companyId, UUID employeeId) {
+        return employees.existsByCompanyIdAndIdAndActiveTrue(companyId, employeeId);
+    }
+
     public void verifyEmployee(UUID companyId, UUID employeeId) {
         if (!employees.existsByCompanyIdAndId(companyId, employeeId)) {
             throw new RecordNotFoundException("Employee not found in this company");

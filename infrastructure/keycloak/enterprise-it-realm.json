@@ -33,6 +33,17 @@
   },
   "clients": [
     {
+      "clientId": "enterprise-it-offboarding",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${KEYCLOAK_OFFBOARDING_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false
+    },
+    {
       "clientId": "enterprise-it-gateway",
       "protocol": "openid-connect",
       "publicClient": true,
@@ -105,6 +116,14 @@
     }
   ],
   "users": [
+    {
+      "username": "service-account-enterprise-it-offboarding",
+      "enabled": true,
+      "serviceAccountClientId": "enterprise-it-offboarding",
+      "clientRoles": {
+        "realm-management": ["manage-users", "query-users"]
+      }
+    },
     {
       "username": "alpha-admin",
       "enabled": true,

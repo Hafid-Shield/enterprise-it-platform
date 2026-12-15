@@ -1,3 +1,9 @@
+enterprise:
+  keycloak:
+    url: ${KEYCLOAK_ADMIN_URL:http://localhost:8180}
+    realm: ${KEYCLOAK_REALM:enterprise-it}
+    client-id: ${KEYCLOAK_OFFBOARDING_CLIENT:enterprise-it-offboarding}
+    client-secret: ${KEYCLOAK_OFFBOARDING_SECRET:}
 server:
   port: 8081
 spring:

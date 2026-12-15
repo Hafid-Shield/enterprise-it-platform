@@ -55,6 +55,7 @@ spring:
               predicates:
                 - Path=/api/audit-events,/api/audit-events/**
 enterprise:
+  company-url: ${COMPANY_SERVICE_URL:http://localhost:8081}
   audit:
     url: ${AUDIT_SERVICE_URL:http://localhost:8090}
     ingest-key: ${AUDIT_INGEST_KEY:}

@@ -68,7 +68,7 @@ class GatewaySecurity {
 
     @Bean
     @Order(0)
-    SecurityWebFilterChain bearerApi(ServerHttpSecurity http, ReactiveJwtDecoder decoder, ObjectMapper mapper) {
+    SecurityWebFilterChain bearerApi(ServerHttpSecurity http, ReactiveJwtDecoder decoder, ObjectMapper mapper, EmployeeActivity activity) {
         var hasBearer = (ServerWebExchangeMatcher) exchange -> {
             String authorization = exchange.getRequest().getHeaders().getFirst("Authorization");
             return authorization != null && authorization.regionMatches(true, 0, "Bearer ", 0, 7)
@@ -81,14 +81,14 @@ class GatewaySecurity {
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .authorizeExchange(exchanges -> exchanges.anyExchange().authenticated())
                 .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtDecoder(decoder)))
-                .addFilterAfter(new TenantAuthorizationFilter(mapper), SecurityWebFiltersOrder.AUTHORIZATION)
+                .addFilterAfter(new TenantAuthorizationFilter(mapper, activity), SecurityWebFiltersOrder.AUTHORIZATION)
                 .build();
     }
 
     @Bean
     @Order(1)
     SecurityWebFilterChain browser(ServerHttpSecurity http, ReactiveClientRegistrationRepository clients,
-                                   ObjectMapper mapper) {
+                                   ObjectMapper mapper, EmployeeActivity activity) {
         var logout = new OidcClientInitiatedServerLogoutSuccessHandler(clients);
         logout.setPostLogoutRedirectUri("{baseUrl}/");
         var csrfTokens = new WebSessionServerCsrfTokenRepository();
@@ -105,7 +105,7 @@ class GatewaySecurity {
                                         .flatMap(token -> csrfTokens.saveToken(exchange.getExchange(), token))
                                         .then(redirect.onAuthenticationSuccess(exchange, authentication))))
                 .logout(config -> config.logoutSuccessHandler(logout))
-                .addFilterAfter(new TenantAuthorizationFilter(mapper), SecurityWebFiltersOrder.AUTHORIZATION)
+                .addFilterAfter(new TenantAuthorizationFilter(mapper, activity), SecurityWebFiltersOrder.AUTHORIZATION)
                 .build();
     }
 }

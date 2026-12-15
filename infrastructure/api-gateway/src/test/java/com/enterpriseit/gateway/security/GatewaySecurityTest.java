@@ -1,6 +1,12 @@
 package com.enterpriseit.gateway.security;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import reactor.core.publisher.Mono;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
 import org.springframework.context.ApplicationContext;
 import java.util.List;
 
@@ -25,6 +31,25 @@ class GatewaySecurityTest {
 
     @Autowired
     ApplicationContext context;
+
+    @MockitoBean
+    EmployeeActivity activity;
+
+    @BeforeEach
+    void activeEmployeesByDefault() {
+        when(activity.isActive(any())).thenReturn(Mono.just(true));
+    }
+
+    @Test
+    void inactiveEmployeeCannotUseAnExistingSession() {
+        when(activity.isActive(any())).thenReturn(Mono.just(false));
+        WebTestClient.bindToApplicationContext(context).apply(springSecurity()).configureClient().build()
+                .mutateWith(mockOidcLogin().idToken(builder -> builder
+                        .claim("company_id", "10000000-0000-4000-8000-000000000001")
+                        .claim("employee_id", "30000000-0000-4000-8000-000000000005")
+                        .claim("app_roles", List.of("finance"))))
+                .get().uri("/session").exchange().expectStatus().isForbidden();
+    }
 
     @Test
     void signedInSessionExposesCompanyRoleAndCsrfToken() {
