@@ -137,7 +137,22 @@ try {
         const resource = '/api/equipment/' + asset.id;
         await call(admin, 'PUT', resource + '/assignment', { query: scope(admin), data: { employeeId: employee.employeeId } });
         assert((await list(admin, '/api/equipment')).some(row => row.id === asset.id && row.employeeId === employee.employeeId));
+        const mine = '/api/equipment/mine';
+        const page = employee.page;
+        await page.getByRole('button', { name: 'My equipment', exact: true }).click();
+        await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+        const table = page.getByRole('table', { name: 'My assigned equipment' });
+        await table.getByText(assetTag, { exact: true }).waitFor();
+        assert((await list(employee, mine, inbox(employee))).some(row => row.id === asset.id));
+        assert(!(await list(hr, mine, inbox(hr))).some(row => row.id === asset.id));
+        await call(employee, 'GET', mine, { query: { ...inbox(employee), employeeId: hr.employeeId }, status: 403 });
+        await call(employee, 'GET', mine, { query: { ...inbox(employee), companyId: beta.companyId }, status: 403 });
+        await call(beta, 'GET', mine, { query: inbox(employee), status: 403 });
+        await call(employee, 'GET', '/api/equipment', { query: scope(employee), status: 403 });
         await call(admin, 'DELETE', resource + '/assignment', { query: scope(admin) });
+        assert(!(await list(employee, mine, inbox(employee))).some(row => row.id === asset.id));
+        await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+        await table.getByText(assetTag, { exact: true }).waitFor({ state: 'hidden' });
         assert.equal((await list(admin, resource + '/history')).length, 2);
     });
 
