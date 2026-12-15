@@ -38,6 +38,11 @@ public class SoftwareRequestService {
                 .map(SoftwareRequestService::view).toList();
     }
 
+    public List<View> requestedBy(UUID companyId, UUID employeeId) {
+        return records.findAllByCompanyIdAndEmployeeIdOrderByRequestedAtDescIdAsc(companyId, employeeId)
+                .stream().map(SoftwareRequestService::view).toList();
+    }
+
     @Transactional
     public void decide(UUID id, UUID companyId, Decision input) {
         verifyEmployee(companyId, input.reviewerId());
